@@ -342,6 +342,37 @@ try:
         web.take_errors()
         ctx.close()
 
+        # --- the add-a-co-moderator field: the shared suggestion list, Tab or
+        # Enter fills the name in, and the next Enter adds them
+        srv.invite_user(root, "mia")
+        with srv.db() as db:
+            db.execute("UPDATE account SET role = 'moderator' WHERE username = 'mia'")
+        ctx = web.context(b, srv, root, width=1100, height=900)
+        pg = ctx.new_page()
+        settled(pg, f"/s/{sid}/admin")
+        inp = pg.locator("#modname")
+        inp.focus()
+        names = pg.locator("#modmatches .aci").all_inner_texts()
+        check("co-moderator field: focus lists who can be added, in the shared list", names == ["mia"], names)
+        box_bg = pg.evaluate("getComputedStyle(document.getElementById('modmatches')).backgroundColor")
+        # The colour --panel resolves to, as the other lists' .acbox uses it.
+        panel = pg.evaluate("""(() => { const d = document.createElement('div'); d.style.background = 'var(--panel)';
+            document.body.appendChild(d); const c = getComputedStyle(d).backgroundColor; d.remove(); return c; })()""")
+        check("…styled like the other suggestion lists", pg.locator("#modmatches.acbox").count() == 1 and box_bg == panel and box_bg != "rgba(0, 0, 0, 0)", (box_bg, panel))
+        inp.type("mi")
+        check("…typing highlights the first match", pg.locator("#modmatches .aci.sel").all_inner_texts() == ["mia"])
+        inp.press("Tab")
+        check("…Tab fills it in and closes the list", inp.input_value() == "mia" and pg.locator("#modmatches .aci").count() == 0, inp.input_value())
+        inp.fill("")
+        inp.type("MI")
+        inp.press("Enter")
+        check("…Enter fills it in without adding yet", inp.input_value() == "mia" and "/admin" in pg.url and pg.locator(".hintrow", has_text="mia").count() == 0, inp.input_value())
+        with pg.expect_navigation():
+            inp.press("Enter")
+        settled(pg, f"/s/{sid}/admin")
+        check("…and the next Enter adds them", pg.locator(".hintrow", has_text="mia").count() == 1)
+        ctx.close()
+
         # --- a season admin row's several buttons: right-aligned, spaced, and
         # inside the row, even when a phone stacks them
         post(root, "/admin/catalog/approval", data={"mode": "auto"})

@@ -769,7 +769,7 @@ pub fn admin_page(
         )
     };
     b.push_str(&format!(
-        r#"<form class="console" method="post" action="admin/connect-password" autocomplete="off" onsubmit="return confirm('{confirm}')"><input type="text" name="password" placeholder="new connect password" style="flex:1;min-width:0" autocomplete="off" required><button type="submit">Set</button></form>
+        r#"<form class="console" method="post" action="admin/connect-password" autocomplete="off" onsubmit="return confirm('{confirm}')"><input type="text" name="connect_pw" placeholder="new connect password" style="flex:1;min-width:0" autocomplete="off" data-bwignore data-1p-ignore data-lpignore="true" data-form-type="other" required><button type="submit">Set</button></form>
 <p class="warnnote">{note}</p>"#
     ));
 

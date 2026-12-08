@@ -79,7 +79,8 @@ function filterField() {
 }
 
 // One page's field and list, wired up the way that page does it:
-// BIF_PLAYER_LIST is the log filter, BIF_ITEM_LIST the hint search.
+// BIF_PLAYER_LIST is the log filter, BIF_ITEM_LIST the hint search, and
+// BIF_MOD_LIST a season's add-a-co-moderator field.
 function setup(preset, names) {
   let ctx, inp, box, handle, setPool;
   if (preset === 'BIF_PLAYER_LIST') {
@@ -88,6 +89,14 @@ function setup(preset, names) {
     setPool = (n) => (ctx.window.bifPlayers = n);
     setPool(names);
     ctx.bifAutocomplete();
+  } else if (preset === 'BIF_MOD_LIST') {
+    inp = new El();
+    box = new El();
+    const ids = { modname: inp, modmatches: box };
+    ctx = load({ getElementById: (id) => ids[id] });
+    let pool = names;
+    setPool = (n) => (pool.splice(0, pool.length, ...n));
+    handle = ctx.bifModSuggest(pool);
   } else {
     inp = new El();
     box = new El();
@@ -209,7 +218,7 @@ test('item list: at most 15 matches, from the pool as it is now', () => {
   assert.deepEqual(t.shown(), ['Key A']);
 });
 
-for (const preset of ['BIF_PLAYER_LIST', 'BIF_ITEM_LIST']) {
+for (const preset of ['BIF_PLAYER_LIST', 'BIF_ITEM_LIST', 'BIF_MOD_LIST']) {
   test(`${preset}: a click takes a match and keeps focus in the field`, () => {
     const t = setup(preset, ['Alpha', 'Alpine']);
     t.type('alp');
@@ -273,4 +282,76 @@ test('player list: every filter field gets a list, without players too', () => {
   assert.deepEqual(a.box.children.map((c) => c.textContent), ['Ann', 'Bob']);
   assert.deepEqual(b.box.children.map((c) => c.textContent), ['Bob']);
   lone.fire('focus');
+});
+
+const MODS = ['alice', 'albert', 'bob', 'root'];
+
+test('moderator list: focus opens the names, styled like the player list, nothing highlighted', () => {
+  const t = setup('BIF_MOD_LIST', [...MODS]);
+  t.inp.fire('focus');
+  assert.deepEqual(t.shown(), MODS);
+  assert.equal(t.selected(), -1);
+  assert.ok(t.box.children.every((c) => c.className === 'aci'));
+  assert.ok(!t.key('Enter').defaultPrevented, 'with nothing typed, Enter submits as usual');
+});
+
+test('moderator list: typing highlights the first match, and Tab fills it in', () => {
+  const t = setup('BIF_MOD_LIST', [...MODS]);
+  t.type('AL');
+  assert.deepEqual(t.shown(), ['alice', 'albert']);
+  assert.equal(t.selected(), 0);
+  t.key('ArrowDown');
+  assert.ok(t.key('Tab').defaultPrevented);
+  assert.equal(t.inp.value, 'albert');
+  assert.deepEqual(t.shown(), []);
+  assert.ok(!t.key('Tab').defaultPrevented, 'once filled in, Tab moves focus on');
+});
+
+test('moderator list: Enter fills in the highlighted name, and the next Enter adds them', () => {
+  const t = setup('BIF_MOD_LIST', [...MODS]);
+  t.type('ro');
+  assert.ok(t.key('Enter').defaultPrevented, "the first Enter doesn't submit");
+  assert.equal(t.inp.value, 'root');
+  assert.deepEqual(t.shown(), []);
+  assert.ok(!t.key('Enter').defaultPrevented, 'the second one does');
+});
+
+test('moderator list: arrows stop at the ends; no match lets Enter submit', () => {
+  const t = setup('BIF_MOD_LIST', [...MODS]);
+  t.type('o');
+  assert.deepEqual(t.shown(), ['bob', 'root']);
+  t.key('ArrowDown');
+  t.key('ArrowDown');
+  assert.equal(t.selected(), 1);
+  t.key('ArrowUp');
+  t.key('ArrowUp');
+  assert.equal(t.selected(), 0);
+  t.type('zed');
+  assert.deepEqual(t.shown(), []);
+  assert.ok(!t.key('Enter').defaultPrevented);
+});
+
+test('moderator list: a whole name typed is highlighted, not a longer one containing it', () => {
+  const t = setup('BIF_MOD_LIST', ['brian', 'ian', 'iana', 'adrian']);
+  t.type('ian');
+  assert.deepEqual(t.shown(), ['ian', 'iana', 'brian', 'adrian'], 'exact, then starts with, then the rest in order');
+  assert.equal(t.selected(), 0);
+  t.key('Enter');
+  assert.equal(t.inp.value, 'ian');
+  t.type('IA');
+  assert.deepEqual(t.shown(), ['ian', 'iana', 'brian', 'adrian'], 'no exact match: names starting with it come first');
+});
+
+test('moderator list: the exact match is listed even past the first 8 matches', () => {
+  const many = Array.from({ length: 10 }, (_, i) => `xbo${i}`).concat(['bo']);
+  const t = setup('BIF_MOD_LIST', many);
+  t.type('bo');
+  assert.equal(t.shown()[0], 'bo');
+  assert.equal(t.shown().length, 8);
+});
+
+test("item list: matches keep the list's order (it isn't ranked)", () => {
+  const t = setup('BIF_ITEM_LIST', ['Sword of Fire', 'Fire', 'Fire Rod']);
+  t.type('fire');
+  assert.deepEqual(t.shown(), ['Sword of Fire', 'Fire', 'Fire Rod']);
 });

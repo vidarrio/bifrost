@@ -502,7 +502,10 @@ pub(crate) async fn admin_archive_season(
 
 #[derive(Deserialize)]
 pub(crate) struct ModAddForm {
-    pub(crate) username: String,
+    /// The account to add. The field is `who`, not `username`, so password
+    /// managers don't take it for a login; `username` still works.
+    #[serde(alias = "username")]
+    pub(crate) who: String,
 }
 
 /// Add a co-moderator (an account with the moderator role or higher).
@@ -516,7 +519,7 @@ pub(crate) async fn mods_add(
         return render::notice("Only this season's moderators can do that.", false, "admin")
             .into_response();
     }
-    let target = st.db.account_by_name(f.username.trim()).await;
+    let target = st.db.account_by_name(f.who.trim()).await;
     match target {
         Some(a) if auth::Role::parse(&a.role) >= auth::Role::Moderator && !a.disabled => {
             let _ = st.db.add_co_mod(ctx.id, a.id).await;
@@ -784,7 +787,12 @@ pub(crate) async fn admin_console(
 
 #[derive(Deserialize)]
 pub(crate) struct ConnPwForm {
-    pub(crate) password: String,
+    /// The new connect password. The field is `connect_pw`, not `password`,
+    /// so a password manager doesn't fill in the moderator's own account
+    /// password (or offer to save this as a login); `password` still works.
+    /// Either name is kept out of the moderator log.
+    #[serde(alias = "password")]
+    pub(crate) connect_pw: String,
 }
 
 pub(crate) async fn admin_connect_password(
@@ -804,7 +812,7 @@ pub(crate) async fn admin_connect_password(
     if !allowed {
         return render::notice("Admins only.", false, "board").into_response();
     }
-    let pw = f.password.trim().to_string();
+    let pw = f.connect_pw.trim().to_string();
     if !(3..=64).contains(&pw.len())
         || !pw
             .chars()
@@ -1203,4 +1211,22 @@ pub(crate) async fn admin_delete_season(
     });
     done.await
         .unwrap_or_else(|_| render::notice("Couldn't delete it.", false, "admin").into_response())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn renamed_fields_still_take_their_old_names() {
+        let new: ConnPwForm = serde_urlencoded::from_str("connect_pw=a").unwrap();
+        let old: ConnPwForm = serde_urlencoded::from_str("password=b").unwrap();
+        assert_eq!(
+            (new.connect_pw.as_str(), old.connect_pw.as_str()),
+            ("a", "b")
+        );
+        let new: ModAddForm = serde_urlencoded::from_str("who=c").unwrap();
+        let old: ModAddForm = serde_urlencoded::from_str("username=d").unwrap();
+        assert_eq!((new.who.as_str(), old.who.as_str()), ("c", "d"));
+    }
 }

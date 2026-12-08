@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The add-a-co-moderator field's suggestions use the same list as the other
+  name fields (such as the activity log's filter) instead of the browser's
+  own: it opens when you click the field, typing highlights the first match,
+  Tab or Enter fills it in, and the next Enter adds them.
+- Password managers (Bitwarden, 1Password, LastPass, Dashlane) leave alone
+  the fields they took for logins: adding a co-moderator, a seat link's
+  label, registering your name for a server's allowlist, and setting a
+  season's connect password. That last one could otherwise get your own
+  account password filled in, and set as the game server's password.
+
 ## [0.6.2] - 2026-12-08
 
 ### Added
