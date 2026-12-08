@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   name fields (such as the activity log's filter) instead of the browser's
   own: it opens when you click the field, typing highlights the first match,
   Tab or Enter fills it in, and the next Enter adds them.
+- Password managers (Bitwarden, 1Password, LastPass) no longer offer to fill
+  in the add-a-co-moderator field or a seat link's label, which they took
+  for login fields.
 
 ## [0.6.2] - 2026-12-08
 

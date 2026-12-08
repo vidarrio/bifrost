@@ -502,7 +502,10 @@ pub(crate) async fn admin_archive_season(
 
 #[derive(Deserialize)]
 pub(crate) struct ModAddForm {
-    pub(crate) username: String,
+    /// The account to add. The field is `who`, not `username`, so password
+    /// managers don't take it for a login; `username` still works.
+    #[serde(alias = "username")]
+    pub(crate) who: String,
 }
 
 /// Add a co-moderator (an account with the moderator role or higher).
@@ -516,7 +519,7 @@ pub(crate) async fn mods_add(
         return render::notice("Only this season's moderators can do that.", false, "admin")
             .into_response();
     }
-    let target = st.db.account_by_name(f.username.trim()).await;
+    let target = st.db.account_by_name(f.who.trim()).await;
     match target {
         Some(a) if auth::Role::parse(&a.role) >= auth::Role::Moderator && !a.disabled => {
             let _ = st.db.add_co_mod(ctx.id, a.id).await;

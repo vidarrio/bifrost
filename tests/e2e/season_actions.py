@@ -39,7 +39,7 @@ try:
     offered = names(page)
     check("the co-moderator field suggests who can be added", offered is not None and set(offered) == {"other", "root"} and 'id="modmatches"' in page, offered)
     check("…and doesn't need the no-one-yet line", "No one else can be added yet" not in page)
-    post(mod, f"/s/{sid}/admin/mods/add", data={"username": "other"})
+    post(mod, f"/s/{sid}/admin/mods/add", data={"who": "other"})
     offered = names(get(mod, f"/s/{sid}/admin").text)
     check("…and stops suggesting someone once they're added", offered == ["root"], offered)
     with srv.db() as db:

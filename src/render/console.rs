@@ -35,7 +35,7 @@ pub(super) fn mods_section(m: &SeasonMods) -> String {
         ));
     }
     out.push_str(
-        r#"<form class="hintform" method="post" action="admin/mods/add"><span class="acwrap"><input type="text" name="username" id="modname" placeholder="add a co-moderator (moderator username)" autocomplete="off" required><div class="acbox" id="modmatches"></div></span><button type="submit">Add</button></form>"#,
+        r#"<form class="hintform" method="post" action="admin/mods/add"><span class="acwrap"><input type="text" name="who" id="modname" placeholder="add a co-moderator" aria-label="Add a co-moderator (a moderator's name)" autocomplete="off" data-bwignore data-1p-ignore data-lpignore="true" data-form-type="other" required><div class="acbox" id="modmatches"></div></span><button type="submit">Add</button></form>"#,
     );
     // Suggestions as you type, in the same list as the other name fields
     // (dropdown.js): accounts that can be added. (Under single sign-on, an
@@ -755,7 +755,7 @@ pub fn common_setup_page(
 <h2>Allowlist name</h2>
 <p class="statline">If the server only lets in the season's players, players register a name for it. Setups of one kind share them, so one Minecraft username serves every Minecraft setup. Leave the kind empty if the server lets anyone in.</p>
 <label><span>Kind (lower-case letters, digits, <code>_</code> or <code>-</code>)</span><input type="text" name="kind" value="{kind}" maxlength="32" placeholder="minecraft"></label>
-<label>Label<input type="text" name="label" value="{label}" maxlength="60" placeholder="Minecraft username"></label>
+<label>Label<input type="text" name="label" value="{label}" maxlength="60" placeholder="Minecraft username" autocomplete="off" data-bwignore data-1p-ignore data-lpignore="true" data-form-type="other"></label>
 <label>Pattern, a regular expression the whole name has to match<input type="text" name="pattern" value="{pattern}" maxlength="200" placeholder="[A-Za-z0-9_]{{3,16}}"></label>
 <label>Hint, the rule in words<input type="text" name="hint" value="{hint}" maxlength="120" placeholder="3 to 16 letters, digits or underscores"></label>
 <h2>Join guide</h2>
@@ -1092,6 +1092,12 @@ mod tests {
                 && html.contains(r#"<div class="acbox" id="modmatches"></div>"#)
         );
         assert!(!html.contains("<datalist"));
+        // Not a login, so password managers leave it alone.
+        assert!(html.contains(r#"name="who" id="modname""#), "{html}");
+        assert!(!html.contains(r#"name="username""#) && !html.contains("username\""));
+        for a in ["data-bwignore", "data-1p-ignore", r#"data-lpignore="true""#] {
+            assert!(html.contains(a), "{a}");
+        }
         assert!(!html.contains("No one else can be added yet"));
     }
 

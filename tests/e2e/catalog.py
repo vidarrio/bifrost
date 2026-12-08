@@ -448,6 +448,7 @@ try:
     users = get(root, "/admin/users").text
     dave_id = re.search(r'dave.*?name="account_id" value="(\d+)"', users, re.S).group(1)
     post(root, "/admin/users/role", data={"account_id": dave_id, "role": "moderator"})
+    # (`username`, the field's old name, still works)
     post(root, f"/s/{sid4}/admin/mods/add", data={"username": "dave"})
     j = post(erin, f"/s/{sid4}/signup/apworld", files={"apworld": ("modg.apworld", variant("baz.apworld", "Mod Game", "1.0.0"))}).json()
     check("a new game waits for approval", j.get("pending"), j)
