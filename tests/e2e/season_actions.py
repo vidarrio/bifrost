@@ -86,8 +86,9 @@ try:
     check("its host can withdraw it from its page, after confirming",
           'action="signup/delete" onsubmit="return confirm(\'Withdraw this signup?' in page and f'name="id" value="{game}"' in page and ">Withdraw this signup<" in page)
     check("…the season's moderator can remove it there", ">Remove this signup<" in withdraw(mod))
-    check("…but not a partner, nor a moderator of another season",
-          all('action="signup/delete"' not in withdraw(w) for w in (cat, other)))
+    shown = {w: withdraw(c) for w, c in (("cat", cat), ("other", other))}
+    check("…but not a partner, nor a moderator of another season, who still see the page",
+          all("Kept notes" in p and 'action="signup/delete"' not in p for p in shown.values()), {w: p[-300:] for w, p in shown.items()})
     post(cat, f"/s/{sid}/signup", files={"yaml": ("c.yaml", YAML % b"Cat2")})
     gone = re.search(r'href="signup/game/([0-9a-z]+)">Cat2<', get(cat, f"/s/{sid}/signup").text).group(1)
     r = post(cat, f"/s/{sid}/signup/delete", data=dict(id=gone))
