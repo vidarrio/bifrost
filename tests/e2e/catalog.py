@@ -97,9 +97,11 @@ try:
     r = post(alice, f"{S}/signup/game/{game}/yaml", files={"yaml": ("foo.yaml", fixture("foo.yaml"))})
     check("…as often as needed", "<h1>Pfoo</h1>" in r.text, r.text[-400:])
     check("roster shows the held signup", "held, waiting for foo.apworld" in page)
+    check("…with nothing after its name: custom games aren't marked", '>Pfoo</a></div>' in page and ">custom<" not in page, page[-800:])
     adm = get(root, f"{S}/admin").text
     check("admin page lists the request", "Apworlds waiting for approval" in adm and "Foo Finder" in adm)
     check("admin signup list marks it held", "held for foo.apworld" in adm)
+    check("…and doesn't mark it custom", "<span>Pfoo · Foo Finder · by alice · " in adm and " · custom" not in adm, adm[adm.find("Pfoo"):][:200])
     check("the request lists who's waiting", "signups waiting: " in adm and "Pfoo" in adm.split("Apworlds waiting")[1].split("<h2")[0])
 
     post(root, f"{S}/admin/generate")
@@ -174,7 +176,7 @@ try:
           (core or "")[:300])
     check("…which the home page links to", 'href="/worlds"' in anon.get(srv.base + "/").text)
     page = get(bob, f"{S}/signup").text
-    check("signup offers the catalog", f'data-kind="cat" data-value="{sha}" data-game="Bar Finder"><span>Bar Finder <span class="tag">custom</span></span><span class="v">1.0.0</span>' in page)
+    check("signup offers the catalog", f'data-kind="cat" data-value="{sha}" data-game="Bar Finder"><span>Bar Finder</span><span class="v">1.0.0</span>' in page)
     j = post(bob, f"{S}/signup/apworld", files={"catalog": (None, sha)}).json()
     check("catalog pick installs right away", j.get("ok") and not j.get("pending") and j.get("world") == "bar.apworld", j)
     adm = get(root, f"{S}/admin").text
@@ -200,7 +202,7 @@ try:
     check("…but not a game the season can't play", r.status_code == 404, r.status_code)
     page = get(bob, f"{S}/signup").text
     check("the wizard lists the season's custom world with its version",
-          re.search(r'data-kind="season" data-value="Bar Finder" data-game="Bar Finder"><span>Bar Finder <span class="tag">custom</span></span><span class="v">1.0.0</span>', page), page[-1500:])
+          re.search(r'data-kind="season" data-value="Bar Finder" data-game="Bar Finder"><span>Bar Finder</span><span class="v">1.0.0</span>', page), page[-1500:])
     check("installed upload can be added to the catalog (button shown)", "add to catalog" in adm)
     post(root, f"{S}/admin/worlds/to-catalog", data={"name": "foo.apworld"})
     cat = get(root, "/admin/catalog").text
