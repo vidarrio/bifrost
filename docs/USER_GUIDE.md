@@ -301,7 +301,9 @@ The season console has six tabs:
     signups.
   - **Re-roll.** Regenerates the current lineup with a fresh seed and save.
     Players keep their slots; the game restarts.
-  - **Moderators.** Add co-moderators (moderator accounts only).
+  - **Moderators.** Add co-moderators (moderator accounts only; the field
+    suggests them as you type, and under single sign-on someone appears once
+    they've signed in).
 
   Generation refuses while any signup is held, and names them. A warning shows
   when the server is short on memory for another live season.
