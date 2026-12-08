@@ -12,11 +12,6 @@ pub(super) fn roster(subs: &[SubmissionRow], me: &str, is_admin: bool, pre_gen: 
     }
     b.push_str(r#"<div class="grid">"#);
     for s in subs {
-        let custom = if s.is_custom {
-            r#" <span class="by free">custom</span>"#
-        } else {
-            ""
-        };
         let held = match (&s.held_for, &s.held_err) {
             (Some(_), Some(_)) if !(is_admin || s.username == me) => {
                 r#"<div class="meta">held</div>"#.to_string()
@@ -48,7 +43,7 @@ pub(super) fn roster(subs: &[SubmissionRow], me: &str, is_admin: bool, pre_gen: 
             format!(r#"<div class="notes">{}</div>"#, esc(&s.notes))
         };
         b.push_str(&format!(
-            r#"<div class="slot idle stretch"><div class="game"><a class="cover" href="signup/game/{}">{}</a>{custom}</div>
+            r#"<div class="slot idle stretch"><div class="game"><a class="cover" href="signup/game/{}">{}</a></div>
 <div class="meta">{} · by {}</div>{held}{seats}{notes}{del}</div>"#,
             s.id,
             esc(&s.slot_name),
@@ -501,7 +496,6 @@ pub fn admin_page(
         b.push_str(r#"<div class="empty">No signups.</div>"#);
     } else {
         for s in subs {
-            let custom = if s.is_custom { " · custom" } else { "" };
             let held = match (&s.held_for, &s.held_err) {
                 (Some(_), Some(e)) => format!(
                     r#" · <span style="color:var(--bad)">held: {}</span>"#,
@@ -514,7 +508,7 @@ pub fn admin_page(
                 _ => String::new(),
             };
             b.push_str(&format!(
-                r#"<div class="hintrow"><span>{} · {}{custom} · by {}{held}</span>{}</div>"#,
+                r#"<div class="hintrow"><span>{} · {} · by {}{held}</span>{}</div>"#,
                 esc(&s.slot_name),
                 esc(&s.game),
                 esc(&s.username),
