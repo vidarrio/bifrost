@@ -626,7 +626,7 @@ fn common_card(c: &CommonView, can_register: bool, back: &str) -> String {
         format!(
             r#"<form method="post" action="common/{key}/ident" class="hintform">
 <input type="hidden" name="back" value="{back}">
-<input name="name" value="{cur}" maxlength="64" autocomplete="off" aria-label="{label}" required>
+<input name="name" value="{cur}" maxlength="64" autocomplete="off" data-bwignore data-1p-ignore data-lpignore="true" data-form-type="other" aria-label="{label}" required>
 <button type="submit">{btn}</button></form>"#,
             key = esc(&c.key),
             back = esc(back),

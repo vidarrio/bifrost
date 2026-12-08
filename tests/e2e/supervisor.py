@@ -264,7 +264,7 @@ try:
     check("…and its card", "Late" in get(root, f"/s/{sid}/signup").text)
     # Connection details are on the season's own board.
     post(root, "/admin/settings", data=dict(domain="ap.example.org", home_url="", discords=""))
-    post(root, f"/s/{sid}/admin/connect-password", data=dict(password="sesame-1"))
+    post(root, f"/s/{sid}/admin/connect-password", data=dict(connect_pw="sesame-1"))
     page = get(bob, f"/s/{sid}/board").text
     check("a player sees the address and password on the board", re.search(r"ap\.example\.org:\d+", page) and "sesame-1" in page, page[:800])
     check("so does a partner", "sesame-1" in get(cat, f"/s/{sid}/board").text)

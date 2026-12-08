@@ -367,6 +367,9 @@ mod tests {
         let s = summarize(long.as_bytes());
         assert!(s.chars().count() < 220 && s.ends_with('…'), "{s}");
         assert_eq!(summarize(b"a=line%0Abreak"), "a=line break");
+        // The connect-password form's field, under its new name and its old.
+        assert!(secret("connect_pw") && secret("password"));
+        assert!(!summarize(b"connect_pw=hunter2").contains("hunter2"));
         assert_eq!(
             summarize(b"cmd=%2Foption+server_password+hunter2"),
             "cmd=/option server_password (hidden)"
