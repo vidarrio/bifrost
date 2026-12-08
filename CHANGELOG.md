@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.3] - 2026-12-09
+
 ### Changed
 
 - Withdrawing a signup moved from the season's signup cards to the bottom of
@@ -16,11 +18,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   name fields (such as the activity log's filter) instead of the browser's
   own: it opens when you click the field, typing highlights the first match,
   Tab or Enter fills it in, and the next Enter adds them.
-- Password managers (Bitwarden, 1Password, LastPass, Dashlane) leave alone
-  the fields they took for logins: adding a co-moderator, a seat link's
-  label, registering your name for a server's allowlist, and setting a
-  season's connect password. That last one could otherwise get your own
-  account password filled in, and set as the game server's password.
+- Password managers (Bitwarden, 1Password, LastPass, Dashlane) leave alone the
+  fields they took for logins: adding a co-moderator, the allowlist name's
+  label on a common game's setup page, registering your name for a server's
+  allowlist, and setting a season's connect password. That last one could
+  otherwise get your own account password filled in, and set as the game
+  server's password.
 
 ## [0.6.2] - 2026-12-08
 
@@ -625,7 +628,8 @@ Upgrading from 0.1.x:
   a given version), checked against the release's checksums. Going back means
   restoring the pre-upgrade backup and the previous file, which it keeps.
 
-[Unreleased]: https://github.com/vidarrio/bifrost/compare/v0.6.2...HEAD
+[Unreleased]: https://github.com/vidarrio/bifrost/compare/v0.6.3...HEAD
+[0.6.3]: https://github.com/vidarrio/bifrost/compare/v0.6.2...v0.6.3
 [0.6.2]: https://github.com/vidarrio/bifrost/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/vidarrio/bifrost/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/vidarrio/bifrost/compare/v0.5.0...v0.6.0
