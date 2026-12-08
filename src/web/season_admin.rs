@@ -57,9 +57,22 @@ pub(crate) async fn render_admin(
         Some(id) => st.db.username(id).await,
         None => None,
     };
+    let co_mods = st.db.co_mods(ctx.id).await;
+    // Who could be added: enabled moderators and sysadmins who aren't the
+    // owner or a co-moderator already.
+    let candidates = st
+        .db
+        .accounts()
+        .await
+        .into_iter()
+        .filter(|a| !a.disabled && auth::Role::parse(&a.role) >= auth::Role::Moderator)
+        .filter(|a| Some(a.id) != ctx.row.created_by && !co_mods.iter().any(|(id, _)| *id == a.id))
+        .map(|a| a.username)
+        .collect();
     let mods = render::SeasonMods {
         owner,
-        co_mods: st.db.co_mods(ctx.id).await,
+        co_mods,
+        candidates,
     };
     render::admin_page(
         &ctx.row,

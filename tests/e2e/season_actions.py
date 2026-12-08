@@ -27,6 +27,17 @@ try:
     check("the season has a directory", os.path.isdir(dirs(sid)))
     page = get(mod, f"/s/{sid}/admin").text
     check("a draft doesn't offer archiving", "admin/archive-season" not in page)
+    # Adding a co-moderator suggests who can be: enabled moderators and
+    # sysadmins, not the owner, not players.
+    names = lambda page: re.findall(r'<option value="([^"]+)">', page.split('<datalist id="modnames">')[1].split("</datalist>")[0]) if '<datalist id="modnames">' in page else None
+    offered = names(page)
+    check("the co-moderator field suggests who can be added", offered is not None and set(offered) == {"other", "root"} and 'list="modnames"' in page, offered)
+    post(mod, f"/s/{sid}/admin/mods/add", data={"username": "other"})
+    offered = names(get(mod, f"/s/{sid}/admin").text)
+    check("…and stops suggesting someone once they're added", offered == ["root"], offered)
+    with srv.db() as db:
+        other_id = db.execute("SELECT id FROM account WHERE username = 'other'").fetchone()[0]
+    post(mod, f"/s/{sid}/admin/mods/remove", data={"account_id": str(other_id)})
     for path, text in (("/nosuchpage", "No such page"), (f"/s/{sid}/nosuchpage", "No such page"), ("/admin/users", "Sysadmins only")):
         r = get(mod, path)
         check(f"{path} says so on a page", "<h1>" in r.text and text in r.text, (r.status_code, r.text[:100]))

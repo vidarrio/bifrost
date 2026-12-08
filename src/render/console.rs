@@ -6,6 +6,9 @@ use super::*;
 pub struct SeasonMods {
     pub owner: Option<String>,
     pub co_mods: Vec<(i64, String)>,
+    /// Who could be added: enabled moderators (and sysadmins) not already
+    /// moderating the season, offered as you type.
+    pub candidates: Vec<String>,
 }
 
 pub(super) fn mods_section(m: &SeasonMods) -> String {
@@ -29,8 +32,18 @@ pub(super) fn mods_section(m: &SeasonMods) -> String {
         ));
     }
     out.push_str(
-        r#"<form class="hintform" method="post" action="admin/mods/add"><input type="text" name="username" placeholder="add a co-moderator (moderator username)" required><button type="submit">Add</button></form>"#,
+        r#"<form class="hintform" method="post" action="admin/mods/add"><input type="text" name="username" placeholder="add a co-moderator (moderator username)" list="modnames" autocomplete="off" required><button type="submit">Add</button></form>"#,
     );
+    // Suggestions as you type: accounts that can be added. (Under single
+    // sign-on, an account exists once its person has signed in.)
+    out.push_str(r#"<datalist id="modnames">"#);
+    for name in &m.candidates {
+        out.push_str(&format!(r#"<option value="{}">"#, esc(name)));
+    }
+    out.push_str("</datalist>");
+    if m.candidates.is_empty() {
+        out.push_str(r#"<p class="statline">No one else can be added yet: a co-moderator needs an account with the moderator role (a sysadmin sets it under users &amp; links).</p>"#);
+    }
     out
 }
 
