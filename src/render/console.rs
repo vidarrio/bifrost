@@ -250,7 +250,7 @@ pub(super) fn backups_panel(status: &SettingsStatus) -> String {
         ));
         for x in &status.backups {
             b.push_str(&format!(
-                r#"<div class="hintrow"><span class="mono">{} <span class="statline">· {}</span></span><span><a class="ghost" href="/admin/settings/backups/download?name={}">download</a> {}</span></div>"#,
+                r#"<div class="hintrow"><span class="mono">{} <span class="statline">· {}</span></span><span class="acts"><a class="ghost" href="/admin/settings/backups/download?name={}">download</a> {}</span></div>"#,
                 esc(&x.name),
                 human_size(x.size),
                 urlq(&x.name),

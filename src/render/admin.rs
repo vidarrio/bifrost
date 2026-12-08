@@ -603,7 +603,7 @@ pub fn admin_page(
                 None => game,
             };
             b.push_str(&format!(
-                r#"<div class="hintrow"><span>{}{game} <span class="statline">· sha256 {}… · uploaded by {} · {}</span></span><span>{} {}</span></div>"#,
+                r#"<div class="hintrow"><span>{}{game} <span class="statline">· sha256 {}… · uploaded by {} · {}</span></span><span class="acts">{} {}</span></div>"#,
                 esc(&r.file),
                 esc(&r.sha256[..12.min(r.sha256.len())]),
                 esc(&r.uploaded_by),
@@ -671,7 +671,7 @@ pub fn admin_page(
                 _ => String::new(),
             };
             b.push_str(&format!(
-                r#"<div class="hintrow"><span>{} <span class="statline">· {}</span></span><span>{update} {to_catalog} {}</span></div>"#,
+                r#"<div class="hintrow"><span>{} <span class="statline">· {}</span></span><span class="acts">{update} {to_catalog} {}</span></div>"#,
                 esc(&w.file),
                 esc(&w.detail),
                 if pre_gen {
