@@ -1002,7 +1002,7 @@ pub async fn reject(db: &Db, season: Id, file: &str, by: &str) -> Result<WorldRe
         return Ok(req);
     }
     let why = format!(
-        "{} was rejected by {by}: replace the YAML with an installed game's, or remove this signup",
+        "{} was rejected by {by}: replace the YAML with an installed game's, or withdraw this signup",
         req.file
     );
     let mut flagged = Vec::new();
@@ -1031,7 +1031,7 @@ pub async fn settle_held(db: &Db, season: Id, id: Id, yaml: &str, file: &str) {
         tokio::spawn(async move { recheck_held(&db, season, &file).await });
     } else {
         let why = format!(
-            "{file} was rejected: replace the YAML with an installed game's, or remove this signup"
+            "{file} was rejected: replace the YAML with an installed game's, or withdraw this signup"
         );
         if matches!(db.set_held_err(id, yaml, &why).await, Ok(true)) {
             crate::notify::signup_flagged(db, season, id, &why).await;

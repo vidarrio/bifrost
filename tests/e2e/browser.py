@@ -342,6 +342,29 @@ try:
         web.take_errors()
         ctx.close()
 
+        # --- withdrawing a signup, on its game page: asks first
+        post(root, f"/s/{sid}/signup", files={"yaml": ("w.yaml", b"name: Wanda\ngame: ChecksFinder\nChecksFinder: {}\n")})
+        wid = re.search(r'href="signup/game/([0-9a-z]+)">Wanda<', get(root, f"/s/{sid}/signup").text)
+        if not check("withdraw: a signup to withdraw", wid):
+            pass
+        else:
+            ctx = web.context(b, srv, root, width=1100, height=900)
+            pg = ctx.new_page()
+            settled(pg, f"/s/{sid}/signup/game/{wid.group(1)}")
+            asked = []
+            pg.once("dialog", lambda d: (asked.append(d.message), d.dismiss()))
+            pg.get_by_role("button", name="Withdraw this signup").click()
+            pg.wait_for_timeout(300)
+            check("withdraw: asks first, and cancelling keeps the signup",
+                  asked and asked[0].startswith("Withdraw this signup?") and "/signup/game/" in pg.url
+                  and ">Wanda<" in get(root, f"/s/{sid}/signup").text, (asked, pg.url))
+            pg.once("dialog", lambda d: d.accept())
+            with pg.expect_navigation():
+                pg.get_by_role("button", name="Withdraw this signup").click()
+            check("withdraw: confirming removes it and goes back to the season",
+                  pg.url.endswith(f"/s/{sid}/signup") and pg.locator("a", has_text="Wanda").count() == 0, pg.url)
+            ctx.close()
+
         # --- the add-a-co-moderator field: the shared suggestion list, Tab or
         # Enter fills the name in, and the next Enter adds them
         srv.invite_user(root, "mia")

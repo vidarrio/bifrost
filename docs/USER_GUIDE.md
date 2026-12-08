@@ -119,9 +119,10 @@ Each game on the season's page has a card that opens its own page, with notes
 from its host, such as "Limiting myself to no double jump". On your own game's
 page you can edit the notes until the season is generated, and replace the YAML
 while signups are open. A new YAML is checked like a new signup, and is also how
-you change your slot name. You can remove your signup from its card until the
-season is generated; that also removes your partners from the game. Replacing
-the YAML keeps them.
+you change your slot name. Until the season is generated, **Withdraw this
+signup** at the bottom of the game's page takes it out of the season (after
+asking); that also removes your partners from the game. Replacing the YAML
+keeps them. The season's moderators can remove a signup there too.
 
 A season's moderators can edit any game's notes at any time, and replace its YAML
 until the season is generated, for example if it breaks generation.
@@ -153,7 +154,7 @@ checked until then, as that would run the world's code, so at upload it's only c
 for what can be read without it: valid YAML, one player, a free name, and the right
 game. You can replace it while it waits. It's checked properly once the world is
 approved. If that fails, or the world is rejected, the season's page says so: replace
-the YAML from your game's page, or remove the signup. A moderator can do either too,
+the YAML from your game's page, or withdraw the signup there. A moderator can do either too,
 because the season can't be generated until it's sorted out.
 
 ### After generation: your slot

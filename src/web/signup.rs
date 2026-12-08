@@ -41,7 +41,6 @@ pub(crate) async fn signup_get(
         &me,
         is_admin,
         open,
-        matches!(ctx.state(), db::State::Draft | db::State::Signup),
         ctx.row.max_games,
         &worlds,
     )
@@ -158,6 +157,7 @@ pub(crate) async fn signup_game(
             .unwrap_or_default(),
         max_notes: MAX_NOTES,
         live: ctx.state().is_live(),
+        withdraw: pre_gen && (is_host || is_mod),
     })
     .into_response()
 }

@@ -243,7 +243,8 @@ try:
     post(root, f"/s/{sid}/admin/delete-player", data=dict(id=game))
     r = post(root, f"/s/{sid}/admin/clear", data=dict(what="signups"))
     page = get(root, f"/s/{sid}/signup").text
-    check("a game can't be retracted once generated, by anyone", "Bo c" in page and "signups stay" in r.text and ">Remove<" not in page, page[-300:])
+    offered = {w: 'action="signup/delete"' in get(c, f"/s/{sid}/signup/game/{game}").text for w, c in (("bob", bob), ("root", root))}
+    check("a game can't be retracted once generated, by anyone", "Bo c" in page and "signups stay" in r.text and not any(offered.values()), (page[-300:], offered))
     sid_slot = re.search(r'name="slot_id" value="([0-9a-z]+)"', get(bob, f"/s/{sid}/claim").text)
     for op in ("claim", "unclaim", "assign"):
         post(bob, f"/s/{sid}/claim", data=dict(slot_id=sid_slot.group(1) if sid_slot else 1, op=op, account="bob"))

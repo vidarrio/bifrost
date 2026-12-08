@@ -84,7 +84,6 @@ pub fn signup_page(
     me: &str,
     is_admin: bool,
     open: bool,
-    pre_gen: bool,
     max_games: i64,
     worlds: &SignupWorlds,
 ) -> Html<String> {
@@ -97,7 +96,7 @@ pub fn signup_page(
         b.push_str(
             r#"<div class="banner bad">Signups are closed right now. They'll open again before the next season.</div>"#,
         );
-        b.push_str(&roster(subs, me, is_admin, pre_gen));
+        b.push_str(&roster(subs, me, is_admin));
         b.push_str("</main></body></html>");
         return Html(b);
     }
@@ -119,7 +118,7 @@ pub fn signup_page(
         b.push_str(&format!(
             r#"<div class="banner ok">You've reached this season's limit of {max_games} game(s) per player. Your signups are below.</div>"#
         ));
-        b.push_str(&roster(subs, me, is_admin, pre_gen));
+        b.push_str(&roster(subs, me, is_admin));
         b.push_str("</main></body></html>");
         return Html(b);
     }
@@ -312,7 +311,7 @@ pub fn signup_page(
     );
     b.push_str(wizard_close);
 
-    b.push_str(&roster(subs, me, is_admin, pre_gen));
+    b.push_str(&roster(subs, me, is_admin));
     b.push_str("</main></body></html>");
     Html(b)
 }
@@ -367,6 +366,8 @@ pub struct SignupGame<'a> {
     pub max_notes: usize,
     /// The season is live, so the game has its own page to point to.
     pub live: bool,
+    /// The host (or the season's moderators) can still withdraw it.
+    pub withdraw: bool,
 }
 
 /// The box a game's host invites co-op partners from: a one-use link each.
@@ -497,6 +498,20 @@ pub fn signup_game_page(g: &SignupGame) -> Html<String> {
             r#"<h2>Replace the YAML</h2>
 <p class="empty">The new file is checked like a new signup. To rename the slot, change <code>name:</code> in it. A custom game's world has to be installed already, unless this one is still waiting for approval.</p>
 <form class="signup" method="post" action="signup/game/{}/yaml" enctype="multipart/form-data"><input type="file" name="yaml" accept=".yaml,.yml" required><button type="submit">Replace</button></form>"#,
+            s.id
+        ));
+    }
+    if g.withdraw {
+        // The host takes their own game out; a moderator removes someone's.
+        let (what, title) = if g.is_host {
+            ("Withdraw this signup", "Withdraw")
+        } else {
+            ("Remove this signup", "Remove")
+        };
+        b.push_str(&format!(
+            r#"<h2>{title}</h2>
+<p class="empty">Takes this game out of the season: its YAML, notes and seats. It can't be undone; signing up again starts over.</p>
+<form method="post" action="signup/delete" onsubmit="return confirm('{what}? Its YAML, notes and seats are removed.')"><input type="hidden" name="id" value="{}"><button class="danger" type="submit">{what}</button></form>"#,
             s.id
         ));
     }
