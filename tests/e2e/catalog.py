@@ -79,7 +79,7 @@ try:
     check("a large file doesn't take long", time.time() - t < 30 and "Foo Finder" in r.text, r.text[-300:])
     r = held(b"\xef\xbb\xbf" + fixture("foo.yaml").replace(b"Pfoo", b"Bommy"))
     check("a byte-order mark is fine", "held until" in r.text, r.text[-300:])
-    bom = re.search(r'name="id" value="([0-9a-z]+)"><button class="ghost" type="submit">Remove', get(carl, f"{S}/signup").text).group(1)
+    bom = re.search(r'href="signup/game/([0-9a-z]+)">Bommy<', get(carl, f"{S}/signup").text).group(1)
     post(carl, f"{S}/signup/delete", data={"id": bom})
     # Only the world's code can tell this one fails.
     bad = fixture("foo.yaml").replace(b"Pfoo", b"Bofoo") + b"requires:\n  version: 99.0.0\n"
@@ -153,9 +153,11 @@ try:
     adm = get(root, f"{S}/admin").text
     check("rejected world isn't installed", "baz.apworld" not in adm.split("Installed apworlds")[1].split("Clear all apworlds")[0])
     # remove bob's dead signup
-    sub_id = re.search(r'name="id" value="([0-9a-z]+)"><button class="ghost" type="submit">Remove', get(bob, f"{S}/signup").text)
+    sub_id = re.search(r'href="signup/game/([0-9a-z]+)">Pbaz<', get(bob, f"{S}/signup").text)
+    check("the rejected world's signup is there to withdraw", sub_id)
     if sub_id:
         post(bob, f"{S}/signup/delete", data={"id": sub_id.group(1)})
+        check("…and withdrawing removes it", ">Pbaz<" not in get(bob, f"{S}/signup").text)
 
     # --- catalog
     r = post(root, "/admin/catalog/add", files={"apworld": ("bar.apworld", fixture("bar.apworld"))},

@@ -2,9 +2,9 @@
 
 use super::*;
 
-/// The "Signed up" roster of submissions, with a Remove control on your own (or,
-/// for an admin, any) entry — posts to `/signup/delete`.
-pub(super) fn roster(subs: &[SubmissionRow], me: &str, is_admin: bool, pre_gen: bool) -> String {
+/// The "Signed up" roster of submissions. Withdrawing one is on its game page
+/// (`signup_game_page`), not here.
+pub(super) fn roster(subs: &[SubmissionRow], me: &str, is_admin: bool) -> String {
     let mut b = String::from(r#"<h2>Signed up</h2>"#);
     if subs.is_empty() {
         b.push_str(r#"<div class="empty">Nobody yet.</div>"#);
@@ -23,15 +23,6 @@ pub(super) fn roster(subs: &[SubmissionRow], me: &str, is_admin: bool, pre_gen: 
             (Some(w), None) => format!(r#"<div class="meta">held, waiting for {}</div>"#, esc(w)),
             _ => String::new(),
         };
-        let del = if pre_gen && (is_admin || s.username == me) {
-            format!(
-                r#"<div class="seat"><span></span><form method="post" action="signup/delete" style="display:inline">
-<input type="hidden" name="id" value="{}"><button class="ghost" type="submit">Remove</button></form></div>"#,
-                s.id
-            )
-        } else {
-            String::new()
-        };
         let seats = if s.seat_names.is_empty() {
             String::new()
         } else {
@@ -44,7 +35,7 @@ pub(super) fn roster(subs: &[SubmissionRow], me: &str, is_admin: bool, pre_gen: 
         };
         b.push_str(&format!(
             r#"<div class="slot idle stretch"><div class="game"><a class="cover" href="signup/game/{}">{}</a></div>
-<div class="meta">{} · by {}</div>{held}{seats}{notes}{del}</div>"#,
+<div class="meta">{} · by {}</div>{held}{seats}{notes}</div>"#,
             s.id,
             esc(&s.slot_name),
             esc(&s.game),

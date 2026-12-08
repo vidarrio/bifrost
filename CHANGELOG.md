@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Withdrawing a signup moved from the season's signup cards to the bottom of
+  the game's own page (**Withdraw this signup**, or **Remove this signup** for
+  the season's moderators), and it now asks before deleting.
 - The add-a-co-moderator field's suggestions use the same list as the other
   name fields (such as the activity log's filter) instead of the browser's
   own: it opens when you click the field, typing highlights the first match,

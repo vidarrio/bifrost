@@ -78,6 +78,21 @@ try:
     post(ann, f"{url}/invite")
     token = re.search(r"/seat/([0-9a-f]+)", get(ann, url).text).group(1)
     post(cat, f"/s/{sid}/seat/{token}", data=dict(name="Cat"))
+    # Withdrawing a signup is on its game page, not on the season's cards.
+    cards = get(mod, f"/s/{sid}/signup").text
+    check("the season's cards don't offer removing a signup", 'action="signup/delete"' not in cards and ">Remove<" not in cards)
+    withdraw = lambda who: get(who, url).text
+    page = withdraw(ann)
+    check("its host can withdraw it from its page, after confirming",
+          'action="signup/delete" onsubmit="return confirm(\'Withdraw this signup?' in page and f'name="id" value="{game}"' in page and ">Withdraw this signup<" in page)
+    check("…the season's moderator can remove it there", ">Remove this signup<" in withdraw(mod))
+    check("…but not a partner, nor a moderator of another season",
+          all('action="signup/delete"' not in withdraw(w) for w in (cat, other)))
+    post(cat, f"/s/{sid}/signup", files={"yaml": ("c.yaml", YAML % b"Cat2")})
+    gone = re.search(r'href="signup/game/([0-9a-z]+)">Cat2<', get(cat, f"/s/{sid}/signup").text).group(1)
+    r = post(cat, f"/s/{sid}/signup/delete", data=dict(id=gone))
+    check("withdrawing goes back to the season, without the game",
+          r.url.endswith(f"/s/{sid}/signup") and ">Cat2<" not in r.text, r.url)
     apworld = os.path.join(srv.data, "seasons", sid, "worlds", "x.apworld")
     generate(mod, sid)
     check("the board comes up", wait_for(lambda: first_game(mod, sid) == game, 60, 2))
@@ -85,6 +100,7 @@ try:
     a = get(mod, f"/s/{sid}/admin").text
     check("a live season's overview offers no signups to open", "Open signups" not in a and "Regenerating re-rolls" in a)
     check("a signup's page points to the live game's", f'href="game/{game}"' in get(ann, f"/s/{sid}/signup/game/{game}").text)
+    check("…and no longer offers withdrawing it", all('action="signup/delete"' not in withdraw(w) for w in (ann, mod)))
     check("the home page lists a player's own games", f'href="/s/{sid}/game/{game}"' in get(ann, "/").text)
     wait_for(lambda: "Create an invite link" in get(ann, live_url).text, 60, 2)
     post(ann, f"{live_url}/invite")
