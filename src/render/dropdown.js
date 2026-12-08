@@ -12,7 +12,8 @@
 //   focus   open when the field gets focus, close when it loses it
 //   first   typing highlights the first match (else nothing until ↓)
 //   wrap    ↑/↓ wrap round the ends (else they stop there)
-//   pick    the key that takes the highlighted match: 'Enter' or 'Tab'
+//   pick    the key that takes the highlighted match: 'Enter' or 'Tab', or a
+//           list of both
 // A click on a match takes it, and Escape closes the list. Without `focus`
 // the list stays open when the field loses focus, so a click on it puts focus
 // back in the field. With it, the click finds the field focused already (its
@@ -22,7 +23,7 @@
 //
 // The highlighted match is scrolled into view.
 //
-// The two places that use it behave differently on purpose.
+// The places that use it behave differently on purpose.
 
 // The activity log's sender and receiver fields (bifAutocomplete, below): a short
 // list of player names, so it opens when the field is focused, even empty, and
@@ -35,8 +36,14 @@ var BIF_PLAYER_LIST = { max: 8, cls: 'aci', empty: true, focus: true, pick: 'Ent
 // Tab takes the highlighted item, so Enter always sends the hint.
 var BIF_ITEM_LIST = { words: true, max: 15, cls: 'match', first: true, wrap: true, pick: 'Tab' };
 
+// A season's add-a-co-moderator field (bifModSuggest, below): a short list of
+// names, styled like the player list, which opens when the field is focused.
+// Typing highlights the first match; Tab or Enter fills it in, and Enter on
+// the filled-in name adds them.
+var BIF_MOD_LIST = { max: 8, cls: 'aci', empty: true, focus: true, first: true, pick: ['Enter', 'Tab'] };
+
 function bifDropdown(inp, box, list, o) {
- var hits = [], sel = -1;
+ var hits = [], sel = -1, picks = [].concat(o.pick);
  function close() { hits = []; sel = -1; box.textContent = ''; }
  function take(n) { inp.value = n; close(); if (!o.focus) inp.focus(); }
  function render() {
@@ -58,7 +65,8 @@ function bifDropdown(inp, box, list, o) {
    var l = n.toLowerCase();
    return w.every(function (x) { return l.indexOf(x) >= 0; });
   }).slice(0, o.max);
-  sel = o.first && hits.length ? 0 : -1;
+  // Only once something is typed: an empty field highlights nothing.
+  sel = o.first && v && hits.length ? 0 : -1;
   render();
  }
  inp.addEventListener('input', open);
@@ -78,7 +86,7 @@ function bifDropdown(inp, box, list, o) {
    e.preventDefault();
    sel = o.wrap ? (sel - 1 + n) % n : Math.max(sel - 1, 0);
    render();
-  } else if (e.key === o.pick && sel >= 0) {
+  } else if (picks.indexOf(e.key) >= 0 && sel >= 0) {
    e.preventDefault();
    take(hits[sel]);
   } else if (e.key === 'Escape') {
@@ -104,4 +112,11 @@ function bifAutocomplete() {
 function bifHintSearch() {
  return bifDropdown(document.getElementById('hintq'), document.getElementById('hintmatches'),
   function () { return ITEMS; }, BIF_ITEM_LIST);
+}
+
+// A season's add-a-co-moderator field: #modname lists `names` (the accounts
+// that can be added) in #modmatches. The page calls it just after the form.
+function bifModSuggest(names) {
+ return bifDropdown(document.getElementById('modname'), document.getElementById('modmatches'),
+  function () { return names; }, BIF_MOD_LIST);
 }

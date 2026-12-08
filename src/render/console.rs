@@ -35,15 +35,15 @@ pub(super) fn mods_section(m: &SeasonMods) -> String {
         ));
     }
     out.push_str(
-        r#"<form class="hintform" method="post" action="admin/mods/add"><input type="text" name="username" placeholder="add a co-moderator (moderator username)" list="modnames" autocomplete="off" required><button type="submit">Add</button></form>"#,
+        r#"<form class="hintform" method="post" action="admin/mods/add"><span class="acwrap"><input type="text" name="username" id="modname" placeholder="add a co-moderator (moderator username)" autocomplete="off" required><div class="acbox" id="modmatches"></div></span><button type="submit">Add</button></form>"#,
     );
-    // Suggestions as you type: accounts that can be added. (Under single
-    // sign-on, an account exists once its person has signed in.)
-    out.push_str(r#"<datalist id="modnames">"#);
-    for name in &m.candidates {
-        out.push_str(&format!(r#"<option value="{}">"#, esc(name)));
-    }
-    out.push_str("</datalist>");
+    // Suggestions as you type, in the same list as the other name fields
+    // (dropdown.js): accounts that can be added. (Under single sign-on, an
+    // account exists once its person has signed in.)
+    out.push_str(&format!(
+        "<script>bifModSuggest({});</script>",
+        super::script_json(&serde_json::to_string(&m.candidates).unwrap_or_else(|_| "[]".into()))
+    ));
     if m.candidates.is_empty() {
         out.push_str(if m.idp_roles {
             r#"<p class="statline">No one else can be added yet: a co-moderator needs the moderator role, which comes from their group at your sign-on provider, and shows up here once they've signed in.</p>"#
@@ -1080,9 +1080,18 @@ mod tests {
     }
 
     #[test]
-    fn co_moderator_suggestions_are_escaped() {
-        let html = mods_section(&mods(&["a<b\"c"], false));
-        assert!(html.contains(r#"<option value="a&lt;b&quot;c">"#), "{html}");
+    fn co_moderator_suggestions_are_safe_in_their_script() {
+        let html = mods_section(&mods(&["a</script><b\"c"], false));
+        assert!(
+            html.contains(r#"<script>bifModSuggest(["a\u003c/script\u003e\u003cb\"c"]);</script>"#),
+            "{html}"
+        );
+        assert_eq!(html.matches("</script>").count(), 1, "{html}");
+        assert!(
+            html.contains(r#"id="modname""#)
+                && html.contains(r#"<div class="acbox" id="modmatches"></div>"#)
+        );
+        assert!(!html.contains("<datalist"));
         assert!(!html.contains("No one else can be added yet"));
     }
 

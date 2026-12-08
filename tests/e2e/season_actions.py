@@ -29,13 +29,15 @@ try:
     check("a draft doesn't offer archiving", "admin/archive-season" not in page)
     # Adding a co-moderator suggests who can be: enabled moderators and
     # sysadmins, not the owner, not players.
-    names = lambda page: re.findall(r'<option value="([^"]+)">', page.split('<datalist id="modnames">')[1].split("</datalist>")[0]) if '<datalist id="modnames">' in page else None
+    def names(page):
+        m = re.search(r"<script>bifModSuggest\((\[.*?\])\);</script>", page)
+        return json.loads(m.group(1)) if m else None
     # (a disabled moderator isn't offered)
     with srv.db() as db:
         db.execute("INSERT INTO account (username, role, disabled, created_at) VALUES ('gone', 'moderator', 1, 0)")
     page = get(mod, f"/s/{sid}/admin").text
     offered = names(page)
-    check("the co-moderator field suggests who can be added", offered is not None and set(offered) == {"other", "root"} and 'list="modnames"' in page, offered)
+    check("the co-moderator field suggests who can be added", offered is not None and set(offered) == {"other", "root"} and 'id="modmatches"' in page, offered)
     check("…and doesn't need the no-one-yet line", "No one else can be added yet" not in page)
     post(mod, f"/s/{sid}/admin/mods/add", data={"username": "other"})
     offered = names(get(mod, f"/s/{sid}/admin").text)
