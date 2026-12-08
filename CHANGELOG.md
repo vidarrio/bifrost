@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- In a season's "Signed up" list, a custom game's **custom** mark is a small
+  tag beside its name again, instead of looking like part of the name ("Cam
+  custom").
+
 ## [0.6.1] - 2026-11-27
 
 ### Added

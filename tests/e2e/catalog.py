@@ -97,6 +97,8 @@ try:
     r = post(alice, f"{S}/signup/game/{game}/yaml", files={"yaml": ("foo.yaml", fixture("foo.yaml"))})
     check("…as often as needed", "<h1>Pfoo</h1>" in r.text, r.text[-400:])
     check("roster shows the held signup", "held, waiting for foo.apworld" in page)
+    check("…marked custom with a tag of its own, not in its name",
+          re.search(r'>Pfoo</a> <span class="tag" title="A custom \(unofficial\) game">custom</span>', page), page[-800:])
     adm = get(root, f"{S}/admin").text
     check("admin page lists the request", "Apworlds waiting for approval" in adm and "Foo Finder" in adm)
     check("admin signup list marks it held", "held for foo.apworld" in adm)

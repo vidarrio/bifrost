@@ -13,7 +13,7 @@ pub(super) fn roster(subs: &[SubmissionRow], me: &str, is_admin: bool, pre_gen: 
     b.push_str(r#"<div class="grid">"#);
     for s in subs {
         let custom = if s.is_custom {
-            r#" <span class="by free">custom</span>"#
+            r#" <span class="tag" title="A custom (unofficial) game">custom</span>"#
         } else {
             ""
         };
