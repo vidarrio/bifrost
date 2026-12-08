@@ -355,8 +355,10 @@ try:
         names = pg.locator("#modmatches .aci").all_inner_texts()
         check("co-moderator field: focus lists who can be added, in the shared list", names == ["mia"], names)
         box_bg = pg.evaluate("getComputedStyle(document.getElementById('modmatches')).backgroundColor")
-        panel = pg.evaluate("getComputedStyle(document.body).getPropertyValue('--panel').trim()")
-        check("…styled like the other suggestion lists", pg.locator("#modmatches.acbox").count() == 1 and box_bg not in ("", "rgba(0, 0, 0, 0)"), (box_bg, panel))
+        # The colour --panel resolves to, as the other lists' .acbox uses it.
+        panel = pg.evaluate("""(() => { const d = document.createElement('div'); d.style.background = 'var(--panel)';
+            document.body.appendChild(d); const c = getComputedStyle(d).backgroundColor; d.remove(); return c; })()""")
+        check("…styled like the other suggestion lists", pg.locator("#modmatches.acbox").count() == 1 and box_bg == panel and box_bg != "rgba(0, 0, 0, 0)", (box_bg, panel))
         inp.type("mi")
         check("…typing highlights the first match", pg.locator("#modmatches .aci.sel").all_inner_texts() == ["mia"])
         inp.press("Tab")

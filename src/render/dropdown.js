@@ -11,6 +11,9 @@
 //   empty   an empty field lists the first names (else it lists nothing)
 //   focus   open when the field gets focus, close when it loses it
 //   first   typing highlights the first match (else nothing until ↓)
+//   rank    an exact match (ignoring case) comes first, then names that start
+//           with the text, then the rest, so the first match is the name
+//           typed when there is one (else matches keep the list's order)
 //   wrap    ↑/↓ wrap round the ends (else they stop there)
 //   pick    the key that takes the highlighted match: 'Enter' or 'Tab', or a
 //           list of both
@@ -40,7 +43,9 @@ var BIF_ITEM_LIST = { words: true, max: 15, cls: 'match', first: true, wrap: tru
 // names, styled like the player list, which opens when the field is focused.
 // Typing highlights the first match; Tab or Enter fills it in, and Enter on
 // the filled-in name adds them.
-var BIF_MOD_LIST = { max: 8, cls: 'aci', empty: true, focus: true, first: true, pick: ['Enter', 'Tab'] };
+// Matches are ranked, so typing a whole name highlights that name and not a
+// longer one containing it ("ian" picks ian, not brian).
+var BIF_MOD_LIST = { max: 8, cls: 'aci', empty: true, focus: true, first: true, rank: true, pick: ['Enter', 'Tab'] };
 
 function bifDropdown(inp, box, list, o) {
  var hits = [], sel = -1, picks = [].concat(o.pick);
@@ -64,7 +69,15 @@ function bifDropdown(inp, box, list, o) {
   hits = !v && !o.empty ? [] : list().filter(function (n) {
    var l = n.toLowerCase();
    return w.every(function (x) { return l.indexOf(x) >= 0; });
-  }).slice(0, o.max);
+  });
+  if (o.rank && v) {
+   // 0 exact, 1 starts with the text, 2 contains it; ties keep their order.
+   var r = function (n) { var l = n.toLowerCase(); return l === v ? 0 : l.indexOf(v) === 0 ? 1 : 2; };
+   hits = hits.map(function (n, i) { return [r(n), i, n]; })
+    .sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; })
+    .map(function (x) { return x[2]; });
+  }
+  hits = hits.slice(0, o.max);
   // Only once something is typed: an empty field highlights nothing.
   sel = o.first && v && hits.length ? 0 : -1;
   render();

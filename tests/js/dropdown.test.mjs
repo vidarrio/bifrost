@@ -330,3 +330,28 @@ test('moderator list: arrows stop at the ends; no match lets Enter submit', () =
   assert.deepEqual(t.shown(), []);
   assert.ok(!t.key('Enter').defaultPrevented);
 });
+
+test('moderator list: a whole name typed is highlighted, not a longer one containing it', () => {
+  const t = setup('BIF_MOD_LIST', ['brian', 'ian', 'iana', 'adrian']);
+  t.type('ian');
+  assert.deepEqual(t.shown(), ['ian', 'iana', 'brian', 'adrian'], 'exact, then starts with, then the rest in order');
+  assert.equal(t.selected(), 0);
+  t.key('Enter');
+  assert.equal(t.inp.value, 'ian');
+  t.type('IA');
+  assert.deepEqual(t.shown(), ['ian', 'iana', 'brian', 'adrian'], 'no exact match: names starting with it come first');
+});
+
+test('moderator list: the exact match is listed even past the first 8 matches', () => {
+  const many = Array.from({ length: 10 }, (_, i) => `xbo${i}`).concat(['bo']);
+  const t = setup('BIF_MOD_LIST', many);
+  t.type('bo');
+  assert.equal(t.shown()[0], 'bo');
+  assert.equal(t.shown().length, 8);
+});
+
+test("item list: matches keep the list's order (it isn't ranked)", () => {
+  const t = setup('BIF_ITEM_LIST', ['Sword of Fire', 'Fire', 'Fire Rod']);
+  t.type('fire');
+  assert.deepEqual(t.shown(), ['Sword of Fire', 'Fire', 'Fire Rod']);
+});
