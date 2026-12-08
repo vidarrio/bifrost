@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- On a season's admin page, rows with several buttons (installed apworlds,
+  uploads waiting for approval) keep them right-aligned and spaced; on a
+  phone they stack inside the row instead of running past its edge.
+
 ## [0.6.1] - 2026-11-27
 
 ### Added
