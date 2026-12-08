@@ -20,6 +20,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   spaced; on a phone they stack inside the row instead of running past its
   edge.
 
+### Security
+
+- The native bundle's Python is a newer build of Python 3.13.18
+  (python-build-standalone 20261124). It brings expat 2.11.0, which fixes
+  three vulnerabilities in XML parsing, and zstd 1.6.0.
+
 ## [0.6.1] - 2026-11-27
 
 ### Added
