@@ -73,6 +73,8 @@ pub(crate) async fn render_admin(
         owner,
         co_mods,
         candidates,
+        idp_roles: st.auth.mode == auth::AuthMode::ForwardAuth
+            && !st.auth.fwd.role_groups.is_empty(),
     };
     render::admin_page(
         &ctx.row,

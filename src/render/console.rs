@@ -9,6 +9,9 @@ pub struct SeasonMods {
     /// Who could be added: enabled moderators (and sysadmins) not already
     /// moderating the season, offered as you type.
     pub candidates: Vec<String>,
+    /// Roles come from the identity provider's groups (forward auth with
+    /// `BIFROST_FWD_ROLE_GROUPS`), so they can't be set here.
+    pub idp_roles: bool,
 }
 
 pub(super) fn mods_section(m: &SeasonMods) -> String {
@@ -42,7 +45,11 @@ pub(super) fn mods_section(m: &SeasonMods) -> String {
     }
     out.push_str("</datalist>");
     if m.candidates.is_empty() {
-        out.push_str(r#"<p class="statline">No one else can be added yet: a co-moderator needs an account with the moderator role (a sysadmin sets it under users &amp; links).</p>"#);
+        out.push_str(if m.idp_roles {
+            r#"<p class="statline">No one else can be added yet: a co-moderator needs the moderator role, which comes from their group at your sign-on provider, and shows up here once they've signed in.</p>"#
+        } else {
+            r#"<p class="statline">No one else can be added yet: a co-moderator needs an account with the moderator role (a sysadmin sets it under users &amp; links).</p>"#
+        });
     }
     out
 }
@@ -1057,4 +1064,37 @@ fn url_enc(s: &str) -> String {
             _ => format!("%{b:02X}"),
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn mods(candidates: &[&str], idp_roles: bool) -> SeasonMods {
+        SeasonMods {
+            owner: Some("owner".into()),
+            co_mods: vec![],
+            candidates: candidates.iter().map(|s| s.to_string()).collect(),
+            idp_roles,
+        }
+    }
+
+    #[test]
+    fn co_moderator_suggestions_are_escaped() {
+        let html = mods_section(&mods(&["a<b\"c"], false));
+        assert!(html.contains(r#"<option value="a&lt;b&quot;c">"#), "{html}");
+        assert!(!html.contains("No one else can be added yet"));
+    }
+
+    #[test]
+    fn with_no_one_to_add_it_says_where_the_role_comes_from() {
+        let native = mods_section(&mods(&[], false));
+        assert!(
+            native.contains("a sysadmin sets it under users"),
+            "{native}"
+        );
+        let idp = mods_section(&mods(&[], true));
+        assert!(idp.contains("sign-on provider"), "{idp}");
+        assert!(!idp.contains("a sysadmin sets it"), "{idp}");
+    }
 }

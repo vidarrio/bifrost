@@ -30,11 +30,23 @@ try:
     # Adding a co-moderator suggests who can be: enabled moderators and
     # sysadmins, not the owner, not players.
     names = lambda page: re.findall(r'<option value="([^"]+)">', page.split('<datalist id="modnames">')[1].split("</datalist>")[0]) if '<datalist id="modnames">' in page else None
+    # (a disabled moderator isn't offered)
+    with srv.db() as db:
+        db.execute("INSERT INTO account (username, role, disabled, created_at) VALUES ('gone', 'moderator', 1, 0)")
+    page = get(mod, f"/s/{sid}/admin").text
     offered = names(page)
     check("the co-moderator field suggests who can be added", offered is not None and set(offered) == {"other", "root"} and 'list="modnames"' in page, offered)
+    check("…and doesn't need the no-one-yet line", "No one else can be added yet" not in page)
     post(mod, f"/s/{sid}/admin/mods/add", data={"username": "other"})
     offered = names(get(mod, f"/s/{sid}/admin").text)
     check("…and stops suggesting someone once they're added", offered == ["root"], offered)
+    with srv.db() as db:
+        db.execute("UPDATE account SET role = 'user' WHERE username = 'root'")
+    page = get(mod, f"/s/{sid}/admin").text
+    check("with no one left to add, the field says why", names(page) == [] and "a sysadmin sets it under users" in page, page[page.find("modnames"):][:600])
+    with srv.db() as db:
+        db.execute("UPDATE account SET role = 'sysadmin' WHERE username = 'root'")
+        db.execute("DELETE FROM account WHERE username = 'gone'")
     with srv.db() as db:
         other_id = db.execute("SELECT id FROM account WHERE username = 'other'").fetchone()[0]
     post(mod, f"/s/{sid}/admin/mods/remove", data={"account_id": str(other_id)})
