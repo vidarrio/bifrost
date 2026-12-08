@@ -347,16 +347,25 @@ try:
         post(root, "/admin/catalog/approval", data={"mode": "auto"})
         post(root, f"/s/{sid}/signup/apworld", files={"apworld": ("foo.apworld", fixture("foo.apworld"))})
         post(root, "/admin/catalog/approval", data={"mode": "manual"})
-        for w in (1100, 390):
+        # …and one waiting for approval: its approve button shares a form
+        # with a checkbox, which wraps on a phone
+        post(root, f"/s/{sid}/signup/apworld", files={"apworld": ("bar.apworld", fixture("bar.apworld"))})
+        for w in (1100, 600, 390):
             ctx = web.context(b, srv, root, width=w, height=900)
             pg = ctx.new_page()
             settled(pg, f"/s/{sid}/admin#tab-entries")
-            rows = pg.evaluate("""[...document.querySelectorAll('#tab-entries .hintrow')].filter(r => r.querySelector('.acts')).map(r => {
+            rows = pg.evaluate("""[...document.querySelectorAll('#tab-entries .hintrow')].filter(r => r.querySelector('.acts button')).map(r => {
                 const row = r.getBoundingClientRect(), pad = parseFloat(getComputedStyle(r).paddingRight);
                 const bs = [...r.querySelectorAll('.acts button')].map(b => b.getBoundingClientRect());
                 return {right: row.right - pad, rights: bs.map(b => Math.round(b.right)), tops: bs.map(b => b.top), bottoms: bs.map(b => b.bottom)}; })""")
-            ok = bool(rows) and all(max(r["rights"]) <= r["right"] + 1 and abs(max(r["rights"]) - r["right"]) <= 2 for r in rows)
-            check(f"an admin row's buttons sit inside it, on its right ({w}px)", ok, rows)
+            # Every button ends at the row's inner right edge: side by side
+            # the last one does, and stacked each one does.
+            def aligned(r):
+                n = len(r["rights"])
+                lines = [[i for i in range(n) if abs(r["tops"][i] - t) <= 1] for t in sorted({round(x) for x in r["tops"]})]
+                return all(max(r["rights"][i] for i in line) <= r["right"] + 1 and abs(max(r["rights"][i] for i in line) - r["right"]) <= 2 for line in lines if line)
+            ok = len(rows) >= 2 and any(len(r["rights"]) >= 2 for r in rows) and all(aligned(r) for r in rows)
+            check(f"an admin row's buttons sit inside it, every line on its right ({w}px)", ok, rows)
             gaps = [r["tops"][i + 1] - r["bottoms"][i] for r in rows for i in range(len(r["tops"]) - 1) if r["tops"][i + 1] > r["tops"][i] + 1]
             check(f"…with room between buttons stacked on top of each other ({w}px)", all(g >= 4 for g in gaps), gaps)
             ctx.close()

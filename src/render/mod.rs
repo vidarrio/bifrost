@@ -347,7 +347,7 @@ header .who{order:9;flex-basis:100%;text-align:right}
 .hintrow>span.act{flex:none;white-space:nowrap}
 /* A row's several buttons: right-aligned, spaced, and stacked (still
    right-aligned) when the row is too narrow for them side by side. */
-.hintrow>span.acts{flex:0 1 auto;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px}
+.hintrow>span.acts{flex:0 1 auto;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px;text-align:right}
 .hintrow>form{flex:none}
 /* The two states have different-length labels ("★ prioritized" vs
    "☆ prioritize"), so each button sized to its own text. A shared min-width,
