@@ -77,7 +77,7 @@ have no game there yet, the signup wizard is on the page too, with two steps:
    the version the server has, and a search box to narrow it: the core
    (officially supported) games of the season's Archipelago version, the
    custom games the admins have vetted, and custom games already installed in
-   the season (marked *custom*). Its last entry uploads another custom world's
+   the season, all alike. Its last entry uploads another custom world's
    `.apworld` file. Custom games are listed only if the server allows them;
    otherwise the page says they're turned off.
 
