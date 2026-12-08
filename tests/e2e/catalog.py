@@ -101,6 +101,7 @@ try:
     adm = get(root, f"{S}/admin").text
     check("admin page lists the request", "Apworlds waiting for approval" in adm and "Foo Finder" in adm)
     check("admin signup list marks it held", "held for foo.apworld" in adm)
+    check("…and doesn't mark it custom", "<span>Pfoo · Foo Finder · by alice · " in adm and " · custom" not in adm, adm[adm.find("Pfoo"):][:200])
     check("the request lists who's waiting", "signups waiting: " in adm and "Pfoo" in adm.split("Apworlds waiting")[1].split("<h2")[0])
 
     post(root, f"{S}/admin/generate")

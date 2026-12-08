@@ -98,9 +98,10 @@ pub struct SubmissionRow {
     pub username: String,
     pub slot_name: String,
     pub game: String,
-    /// Whether its game is a custom world. Kept, but no page marks it any more:
-    /// custom games are first class.
-    #[allow(dead_code)]
+    /// Whether its game is a custom world. No page marks it any more (custom
+    /// games are first class), but it's still stored and kept current, so
+    /// the column stays meaningful should anything want it again.
+    #[cfg_attr(not(test), allow(dead_code))]
     pub is_custom: bool,
     pub yaml_file: String,
     /// Held until this apworld (a pending upload's file name) is approved;
