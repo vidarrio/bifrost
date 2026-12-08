@@ -23,8 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 
 - The native bundle's Python is a newer build of Python 3.13.18
-  (python-build-standalone 20261124). It brings expat 2.11.0, which fixes
-  three vulnerabilities in XML parsing, and zstd 1.6.0.
+  (python-build-standalone 20261201). It brings OpenSSL 3.5.10, expat 2.11.0,
+  which fixes two vulnerabilities in its XML parser, and zstd 1.6.0.
 
 ## [0.6.1] - 2026-11-27
 
