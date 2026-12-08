@@ -428,7 +428,6 @@ details.genlog pre{max-height:360px;overflow:auto;margin:8px 0;padding:10px 12px
 .gamepick li.upload{color:var(--accent)}
 .gamepick .v{font-family:var(--mono);font-size:12px;color:var(--muted);white-space:nowrap}
 .gamepick small{color:var(--muted)}
-.gamepick .tag{display:inline-block;margin-left:6px;padding:1px 7px;border:1px solid var(--bd);border-radius:999px;font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;color:var(--muted);vertical-align:1px}
 /* A file or world picker and the button that acts on it share a row, the
    button as tall as the field; on a narrow screen the button gets a line of its own. */
 .pickrow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:2px 0}

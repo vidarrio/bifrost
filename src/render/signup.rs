@@ -159,13 +159,8 @@ pub fn signup_page(
         } else {
             format!(r#"<span class="v">{}</span>"#, esc(&p.version))
         };
-        let tag = if p.kind == "core" {
-            ""
-        } else {
-            r#" <span class="tag">custom</span>"#
-        };
         items.push_str(&format!(
-            r#"<li role="option" tabindex="0" data-kind="{}" data-value="{}" data-game="{}"><span>{}{tag}</span>{ver}</li>"#,
+            r#"<li role="option" tabindex="0" data-kind="{}" data-value="{}" data-game="{}"><span>{}</span>{ver}</li>"#,
             p.kind,
             esc(&p.value),
             esc(&p.game),

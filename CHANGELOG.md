@@ -14,6 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   run the season already. Under single sign-on, someone appears once they've
   signed in.
 
+### Changed
+
+- Custom games are no longer marked "custom" anywhere: they're first class.
+  In a season's "Signed up" list the mark also looked like part of the
+  signup's name ("Cam custom").
+
 ## [0.6.1] - 2026-11-27
 
 ### Added
