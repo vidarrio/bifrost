@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A season's "add a co-moderator" field suggests who can be added as you
+  type: enabled accounts with the moderator role (or sysadmins) that don't
+  run the season already. Under single sign-on, someone appears once they've
+  signed in.
+
 ### Changed
 
 - Custom games are no longer marked "custom" anywhere: they're first class.
