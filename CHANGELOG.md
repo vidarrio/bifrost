@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The native bundle couldn't play Final Fantasy Mystic Quest, The Messenger,
+  Old School RuneScape or Super Metroid: those worlds need the `requests`
+  package, which Archipelago only gets through its desktop GUI's
+  dependencies, so the bundle (which leaves the GUI out) lacked it.
+  Generation skipped the four worlds, logging `ModuleNotFoundError`, and a
+  signup for one of them would fail. The container image wasn't affected.
+
 ## [0.6.3] - 2026-12-09
 
 ### Changed
