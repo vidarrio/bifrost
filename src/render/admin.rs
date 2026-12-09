@@ -87,15 +87,6 @@ fn test_generation_form(subs: &[SubmissionRow]) -> String {
 /// Longest a banner gets before it's cut short.
 const BANNER_MAX: usize = 200;
 
-/// What the generation banner says. A failure only says it failed, and
-/// points at the log box below, when that box holds this run's reason: the
-/// saved record is this run's (`same_run`) and either it was a test (a
-/// test always logs why, even one that didn't get going) or the message is
-/// Archipelago's own error (`generation error:`, or `generate:` when it
-/// didn't start), which is what the log has. Anything else keeps its reason,
-/// cut to its first line and `BANNER_MAX` characters: a real run's early
-/// refusals aren't logged (the box may be an older run's), and a failure
-/// after Archipelago succeeded isn't in its log.
 /// Whether a saved record is of the run the banner reports. A test records
 /// what it shows; a real run or a re-roll records the same reason in its own
 /// words ("generation failed: <reason>", "the re-roll failed, so the previous
@@ -107,10 +98,22 @@ fn same_run(msg: &str, r: &crate::generate::GenRecord) -> bool {
             .is_some_and(|e| r.message.ends_with(&format!(": {e}")))
 }
 
+/// What the generation banner says. A failure only says it failed, and
+/// points at the log box below, when that box holds this run's reason: the
+/// saved record is this run's (`same_run`) and either it was a test (a
+/// test always logs why, even one that didn't get going) or the message is
+/// Archipelago's own error (`generation error:`, or `generate:` when it
+/// didn't start), which is what the log has. Anything else keeps its reason,
+/// cut to its first line and `BANNER_MAX` characters: a real run's early
+/// refusals aren't logged (the box may be an older run's), and a failure
+/// after Archipelago succeeded isn't in its log.
 fn banner_text(msg: &str, bad: bool, rec: Option<&crate::generate::GenRecord>) -> String {
     if let Some(r) = rec.filter(|r| bad && !r.ok && same_run(msg, r)) {
-        let logged =
-            r.kind == "test" || msg.contains("generation error:") || msg.contains("generate:");
+        // Archipelago's own error, which is what its log holds.
+        let reason = msg.split_once(": ").map_or("", |(_, e)| e);
+        let logged = r.kind == "test"
+            || reason.starts_with("generation error:")
+            || reason.starts_with("generate:");
         if logged {
             let what = match r.kind.as_str() {
                 "test" => "Test generation",
@@ -1133,20 +1136,24 @@ mod tests {
             ..rec("test", "Test passed")
         };
         assert!(banner_text(&shown, true, Some(&passed)).ends_with('…'));
+        // "generate:" only at the start of the reason, not inside one.
+        let other = "Failed: couldn't regenerate: the port is taken";
+        let r = rec(
+            "generate",
+            "generation failed: couldn't regenerate: the port is taken",
+        );
+        assert_eq!(banner_text(other, true, Some(&r)), other);
         // An early refusal isn't logged at all.
         let early = "Failed: the season is already live; re-roll it instead";
         assert_eq!(banner_text(early, true, Some(&older)), early);
         // A failure after Archipelago succeeded: its log doesn't say why.
-        let after = format!("couldn't read the seed: {}", "y".repeat(300));
+        let after = format!("parse meta: {}", "y".repeat(300));
         let cut = banner_text(
             &format!("Failed: {after}"),
             true,
             Some(&rec("generate", &format!("generation failed: {after}"))),
         );
-        assert!(
-            cut.starts_with("Failed: couldn't read the seed: yyy"),
-            "{cut}"
-        );
+        assert!(cut.starts_with("Failed: parse meta: yyy"), "{cut}");
     }
 
     #[test]
