@@ -265,7 +265,7 @@ async fn install_into(tag: &str, partial: &Path) -> Result<String, String> {
         bundled: false,
     };
     log("Running a test generation…");
-    smoke_test(&install).await?;
+    let unloaded = smoke_test(&install).await?;
 
     let dest = apinstall::root().join(&version);
     let _ = tokio::fs::remove_dir_all(&dest).await;
@@ -284,12 +284,34 @@ async fn install_into(tag: &str, partial: &Path) -> Result<String, String> {
             reply.failed_worlds.join(", ")
         ));
     }
+    if !unloaded.is_empty() {
+        msg.push_str(&format!(
+            " These worlds didn't load, so they can't be played: {}.",
+            unloaded.join(", ")
+        ));
+    }
     if !reply.speedups {
         msg.push_str(
             " AP's speedups didn't build (that needs a C compiler and the Python headers), so it uses its slower pure-Python fallback.",
         );
     }
     Ok(msg)
+}
+
+/// The worlds a generation log says Archipelago couldn't load, from its
+/// "Could not load world WorldSource(<path>, …)" lines, once each: a folder
+/// world by its name, a zipped one by its file's stem.
+fn unloaded_worlds(log: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for rest in log.split("Could not load world WorldSource(").skip(1) {
+        let path = rest.split([',', ')']).next().unwrap_or("").trim();
+        let file = path.rsplit(['/', '\\']).next().unwrap_or(path);
+        let name = file.strip_suffix(".apworld").unwrap_or(file);
+        if !name.is_empty() && !out.iter().any(|n| n == name) {
+            out.push(name.to_string());
+        }
+    }
+    out
 }
 
 /// A core game every recent Archipelago ships, for the test run.
@@ -304,8 +326,10 @@ fn smoke_game(install: &Install) -> Option<(&'static str, &'static str)> {
 }
 
 /// Check a YAML and roll a one-player seed with `install`, sandboxed, in a
-/// scratch user dir.
-async fn smoke_test(install: &Install) -> Result<(), String> {
+/// scratch user dir. Archipelago generates even when some worlds can't be
+/// imported (it skips them), so the worlds its log says didn't load come
+/// back, to be reported.
+async fn smoke_test(install: &Install) -> Result<Vec<String>, String> {
     let (_, game) = smoke_game(install).ok_or("none of the test games are in this release")?;
     let dirs = config::get()
         .scratch_season(&format!("ap-test-{}", install.version))
@@ -330,9 +354,16 @@ async fn smoke_test(install: &Install) -> Result<(), String> {
         .flatten()
         .flatten()
         .any(|e| e.file_name().to_string_lossy().ends_with(".zip"));
+    let path = ap_adapter::generation_log_path(&dirs);
+    // Without the log, worlds that didn't load can't be told; say so rather
+    // than report them all loaded in silence.
+    let log = tokio::fs::read_to_string(&path).await.unwrap_or_else(|e| {
+        tracing::warn!("test generation: reading {}: {e}", path.display());
+        String::new()
+    });
     let _ = tokio::fs::remove_dir_all(&dirs.root).await;
     if rolled {
-        Ok(())
+        Ok(unloaded_worlds(&log))
     } else {
         Err("the test generation produced no seed".into())
     }
@@ -361,6 +392,19 @@ pub async fn remove(version: &str) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn unloaded_worlds_come_from_the_log() {
+        let log = "Could not load world WorldSource(ffmq, is_zip=False, relative=True):\nTraceback\n\
+                   ModuleNotFoundError: No module named 'requests'\n\
+                   Could not load world WorldSource(messenger, is_zip=False, relative=True):\n\
+                   Could not load world WorldSource(ffmq, is_zip=False, relative=True):\n\
+                   Found 80 World Types:";
+        assert_eq!(unloaded_worlds(log), ["ffmq", "messenger"]);
+        assert!(unloaded_worlds("Found 84 World Types:\nDone. Enjoy.").is_empty());
+        let zipped = "Could not load world WorldSource(/data/custom_worlds/foo_bar.apworld, is_zip=True, relative=False):";
+        assert_eq!(unloaded_worlds(zipped), ["foo_bar"]);
+    }
 
     #[test]
     fn installer_reply_parses() {

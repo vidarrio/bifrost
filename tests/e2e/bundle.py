@@ -46,6 +46,11 @@ try:
     post(root, f"/s/{sid}/signup", files={"yaml": ("y.yaml", YAML)})
     gen = generate(root, sid)
     check("generation", gen and gen.startswith("Generated"), gen)
+    # Every core world loads: Archipelago skips one it can't import (a missing
+    # package, such as requests) and generates anyway.
+    genlog = open(os.path.join(srv.data, "seasons", sid, "generation.log"), errors="replace").read()
+    check("…with every core world loaded", "Could not load world" not in genlog and "ModuleNotFoundError" not in genlog,
+          re.findall(r"Could not load world.*|ModuleNotFoundError.*", genlog)[:6])
     py = os.path.join(rtdir, "python/bin/python3")
     ps = lambda: subprocess.run(["ps", "-eo", "args"], capture_output=True, text=True).stdout
     check("live server on the bundled Python", wait_for(lambda: any(l.startswith(py) and "bifrost_server.py" in l for l in ps().splitlines()), 30))
@@ -66,6 +71,8 @@ try:
     done = wait_for(lambda: (p := get(root, "/admin/settings").text) and "page refreshes" not in p and p, 1800, 10)
     check("installing a release works with the bundled Python", done and "passed a test generation" in done,
           re.findall(r'class="banner[^"]*">[^<]*', done or ""))
+    check("…loading every core world (requests included)", done and "didn't load" not in done,
+          re.findall(r"These worlds didn't load[^<]*", done or ""))
 finally:
     srv.stop()
 

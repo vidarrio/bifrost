@@ -41,6 +41,8 @@ try:
     done = wait_for(lambda: (p := get(root, "/admin/settings").text) and "page refreshes" not in p and p, 1800, 10)
     ok = done and "passed a test generation" in done
     check("install finished and passed its test generation", ok, re.findall(r'class="banner[^"]*">[^<]*', done or "")[-2:])
+    check("…loading every core world (requests included)", done and "didn't load" not in done,
+          re.findall(r"These worlds didn't load[^<]*", done or ""))
     if not ok:
         print(re.findall(r"<pre[^>]*>(.*?)</pre>", done or "", re.S))
         raise SystemExit(summary())

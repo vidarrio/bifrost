@@ -56,12 +56,16 @@ RUN curl -fsSL "${AP_REPO}/archive/refs/tags/${AP_VERSION}.tar.gz" -o /tmp/ap.tg
 # Archipelago's requirements go straight into the relocatable interpreter (a
 # venv would hard-code this build's paths). GUI-only Kivy/KivyMD are left out,
 # as the settings-page installer does; setuptools<81: some worlds still import
-# pkg_resources. The Cython speedups are prebuilt with gcc.
+# pkg_resources. `requests` is installed by name: core worlds import it (FFMQ,
+# The Messenger, OSRS, Super Metroid) but Archipelago only gets it through
+# Kivy, so without Kivy those worlds wouldn't load. Its pin matches the
+# settings-page installer's (scripts/bifrost_ap_install.py; CI checks). The
+# Cython speedups are prebuilt with gcc.
 WORKDIR /bundle/runtime/archipelago
 RUN P=../python/bin/python3 \
     && $P -m pip install --no-cache-dir --upgrade pip "setuptools<81" wheel cython \
     && grep -viE '^\s*(kivy|kivymd)\b' requirements.txt > /tmp/req.txt \
-    && $P -m pip install --no-cache-dir -r /tmp/req.txt \
+    && $P -m pip install --no-cache-dir -r /tmp/req.txt requests==2.34.2 \
     && for r in worlds/*/requirements.txt; do \
          grep -viE '^\s*(kivy|kivymd)\b' "$r" > /tmp/w.txt; \
          $P -m pip install --no-cache-dir -r /tmp/w.txt || echo "WARN: $r failed"; \
