@@ -87,29 +87,51 @@ fn test_generation_form(subs: &[SubmissionRow]) -> String {
 /// Longest a banner gets before it's cut short.
 const BANNER_MAX: usize = 200;
 
-/// What the generation banner says. A failure whose message is Archipelago's
-/// output (or just long) only says it failed when the log box below has the
-/// rest, so the page doesn't carry the error twice. A test run always writes
-/// its log, even one that didn't get going, so a failed test always defers to
-/// it; a real run's early refusals ("already live") aren't logged and keep
-/// their reason. Anything else long is cut short.
-fn banner_text(msg: &str, bad: bool, has_log: bool) -> String {
-    let long =
-        msg.contains("generation error:") || msg.contains('\n') || msg.chars().count() > BANNER_MAX;
-    if bad && has_log {
-        if msg.starts_with("Test failed") {
-            return "Test generation failed. The log below says why.".into();
-        }
-        if msg.starts_with("Failed") && long {
-            return "Generation failed. The log below says why.".into();
+/// What the generation banner says. A failure only says it failed, and
+/// points at the log box below, when that box holds this run's reason: the
+/// saved record is this run's (`same_run`) and either it was a test (a
+/// test always logs why, even one that didn't get going) or the message is
+/// Archipelago's own error (`generation error:`, or `generate:` when it
+/// didn't start), which is what the log has. Anything else keeps its reason,
+/// cut to its first line and `BANNER_MAX` characters: a real run's early
+/// refusals aren't logged (the box may be an older run's), and a failure
+/// after Archipelago succeeded isn't in its log.
+/// Whether a saved record is of the run the banner reports. A test records
+/// what it shows; a real run or a re-roll records the same reason in its own
+/// words ("generation failed: <reason>", "the re-roll failed, so the previous
+/// seed stays: <reason>") while the banner says "Failed: <reason>".
+fn same_run(msg: &str, r: &crate::generate::GenRecord) -> bool {
+    r.message == msg
+        || msg
+            .strip_prefix("Failed: ")
+            .is_some_and(|e| r.message.ends_with(&format!(": {e}")))
+}
+
+fn banner_text(msg: &str, bad: bool, rec: Option<&crate::generate::GenRecord>) -> String {
+    if let Some(r) = rec.filter(|r| bad && !r.ok && same_run(msg, r)) {
+        let logged =
+            r.kind == "test" || msg.contains("generation error:") || msg.contains("generate:");
+        if logged {
+            let what = match r.kind.as_str() {
+                "test" => "Test generation",
+                "re-roll" => "Re-roll",
+                _ => "Generation",
+            };
+            return format!("{what} failed. The log below says why.");
         }
     }
-    let line = msg.lines().next().unwrap_or("");
-    if line.chars().count() > BANNER_MAX || line.len() < msg.trim_end().len() {
+    // The first line with something on it; "…" when anything is dropped.
+    let line = msg
+        .lines()
+        .map(str::trim)
+        .find(|l| !l.is_empty())
+        .unwrap_or("");
+    let more = line.len() < msg.trim().len();
+    if line.chars().count() > BANNER_MAX || more {
         let cut: String = line.chars().take(BANNER_MAX).collect();
         format!("{}…", cut.trim_end())
     } else {
-        msg.to_string()
+        line.to_string()
     }
 }
 
@@ -433,12 +455,13 @@ pub fn admin_page(
         b.push_str(r#"<h2>Generate</h2>"#);
         b.push_str(&format!(r#"<p class="empty">{}</p>"#, esc(&about)));
     }
+    let bad = !running
+        && (gen_msg.starts_with("Failed")
+            || gen_msg.starts_with("Test failed")
+            || gen_msg.starts_with("Generated, but"));
     let cls = if running {
         "banner"
-    } else if gen_msg.starts_with("Failed")
-        || gen_msg.starts_with("Test failed")
-        || gen_msg.starts_with("Generated, but")
-    {
+    } else if bad {
         "banner bad"
     } else {
         "banner ok"
@@ -446,10 +469,11 @@ pub fn admin_page(
     let mark = if running { "⏳ " } else { "" };
     // Nothing to say before anything has run.
     if running || gen_msg != "idle" {
-        let has_log = !running && genlog.is_some();
+        // The record of the run whose log box is shown below, if one is.
+        let rec = genlog.filter(|_| !running).map(|(r, _)| r);
         b.push_str(&format!(
             r#"<div class="{cls}">{mark}{}</div>"#,
-            esc(&banner_text(gen_msg, cls == "banner bad", has_log))
+            esc(&banner_text(gen_msg, bad, rec))
         ));
     }
     if running {
@@ -1035,6 +1059,17 @@ form.addEventListener('submit',function(e){
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::generate::GenRecord;
+
+    fn rec(kind: &str, message: &str) -> GenRecord {
+        GenRecord {
+            kind: kind.into(),
+            ok: false,
+            at: 0,
+            message: message.into(),
+            left_out: vec![],
+        }
+    }
 
     #[test]
     fn a_failed_test_defers_to_its_log() {
@@ -1043,46 +1078,102 @@ mod tests {
             "Exception: bad option | ".repeat(200)
         );
         assert_eq!(
-            banner_text(&wall, true, true),
+            banner_text(&wall, true, Some(&rec("test", &wall))),
             "Test generation failed. The log below says why."
         );
         // Even a short reason: a test run always logs it.
+        let short = "Test failed: no signups left to roll";
         assert_eq!(
-            banner_text("Test failed: no signups to generate", true, true),
+            banner_text(short, true, Some(&rec("test", short))),
             "Test generation failed. The log below says why."
         );
     }
 
     #[test]
-    fn a_failed_generation_defers_only_when_its_message_is_the_output() {
-        let wall = format!("Failed: generation error: {}", "x".repeat(50));
+    fn a_failed_run_defers_only_to_its_own_log_holding_the_reason() {
+        let e = format!("generation error: {}", "x".repeat(500));
+        let shown = format!("Failed: {e}");
+        // What run() and regenerate() record for the same failure.
+        let generated = rec("generate", &format!("generation failed: {e}"));
+        let rerolled = rec(
+            "re-roll",
+            &format!("the re-roll failed, so the previous seed stays: {e}"),
+        );
         assert_eq!(
-            banner_text(&wall, true, true),
+            banner_text(&shown, true, Some(&generated)),
             "Generation failed. The log below says why."
         );
-        // An early refusal isn't in the log, so it keeps its reason.
+        assert_eq!(
+            banner_text(&shown, true, Some(&rerolled)),
+            "Re-roll failed. The log below says why."
+        );
+        assert_eq!(
+            banner_text(
+                "Failed: generate: no such file",
+                true,
+                Some(&rec(
+                    "generate",
+                    "generation failed: generate: no such file"
+                ))
+            ),
+            "Generation failed. The log below says why."
+        );
+        // The box below is an older run's: this one's reason stays (cut).
+        let older = rec(
+            "generate",
+            "generation failed: generation error: something else",
+        );
+        let cut = banner_text(&shown, true, Some(&older));
+        assert!(
+            cut.starts_with("Failed: generation error: xxx") && cut.ends_with('…'),
+            "{cut}"
+        );
+        let passed = GenRecord {
+            ok: true,
+            ..rec("test", "Test passed")
+        };
+        assert!(banner_text(&shown, true, Some(&passed)).ends_with('…'));
+        // An early refusal isn't logged at all.
         let early = "Failed: the season is already live; re-roll it instead";
-        assert_eq!(banner_text(early, true, true), early);
+        assert_eq!(banner_text(early, true, Some(&older)), early);
+        // A failure after Archipelago succeeded: its log doesn't say why.
+        let after = format!("couldn't read the seed: {}", "y".repeat(300));
+        let cut = banner_text(
+            &format!("Failed: {after}"),
+            true,
+            Some(&rec("generate", &format!("generation failed: {after}"))),
+        );
+        assert!(
+            cut.starts_with("Failed: couldn't read the seed: yyy"),
+            "{cut}"
+        );
     }
 
     #[test]
-    fn without_a_log_a_long_message_is_cut_short() {
-        let wall = format!("Failed: generation error: {}", "y".repeat(1000));
-        let shown = banner_text(&wall, true, false);
+    fn a_long_message_is_cut_short_by_characters() {
+        let wall = format!("Failed: generation error: {}", "é".repeat(1000));
+        let shown = banner_text(&wall, true, None);
         assert!(
             shown.ends_with('…') && shown.chars().count() == BANNER_MAX + 1,
             "{shown}"
         );
-        assert_eq!(banner_text("Failed: one\ntwo", true, false), "Failed: one…");
+        assert_eq!(banner_text("Failed: one\ntwo", true, None), "Failed: one…");
+        assert_eq!(
+            banner_text("\nFailed: after a blank line", true, None),
+            "Failed: after a blank line"
+        );
         let live = format!("Generated, but couldn't go live: {}", "z".repeat(300));
-        assert!(banner_text(&live, true, true).starts_with("Generated, but couldn't go live: zzz"));
-        assert!(banner_text(&live, true, true).chars().count() <= BANNER_MAX + 1);
+        let shown = banner_text(&live, true, Some(&rec("generate", &live)));
+        assert!(
+            shown.starts_with("Generated, but couldn't go live: zzz")
+                && shown.chars().count() == BANNER_MAX + 1
+        );
     }
 
     #[test]
     fn other_messages_are_left_alone() {
         for m in ["Generated", "Test passed: 3 slots", "⏳ generating"] {
-            assert_eq!(banner_text(m, false, true), m);
+            assert_eq!(banner_text(m, false, Some(&rec("test", m))), m);
         }
     }
 }
