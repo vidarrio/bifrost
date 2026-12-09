@@ -299,11 +299,14 @@ async fn install_into(tag: &str, partial: &Path) -> Result<String, String> {
 }
 
 /// The worlds a generation log says Archipelago couldn't load, from its
-/// "Could not load world WorldSource(<name>, …)" lines, once each.
+/// "Could not load world WorldSource(<path>, …)" lines, once each: a folder
+/// world by its name, a zipped one by its file's stem.
 fn unloaded_worlds(log: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for rest in log.split("Could not load world WorldSource(").skip(1) {
-        let name = rest.split([',', ')']).next().unwrap_or("").trim();
+        let path = rest.split([',', ')']).next().unwrap_or("").trim();
+        let file = path.rsplit(['/', '\\']).next().unwrap_or(path);
+        let name = file.strip_suffix(".apworld").unwrap_or(file);
         if !name.is_empty() && !out.iter().any(|n| n == name) {
             out.push(name.to_string());
         }
@@ -351,9 +354,13 @@ async fn smoke_test(install: &Install) -> Result<Vec<String>, String> {
         .flatten()
         .flatten()
         .any(|e| e.file_name().to_string_lossy().ends_with(".zip"));
-    let log = tokio::fs::read_to_string(ap_adapter::generation_log_path(&dirs))
-        .await
-        .unwrap_or_default();
+    let path = ap_adapter::generation_log_path(&dirs);
+    // Without the log, worlds that didn't load can't be told; say so rather
+    // than report them all loaded in silence.
+    let log = tokio::fs::read_to_string(&path).await.unwrap_or_else(|e| {
+        tracing::warn!("test generation: reading {}: {e}", path.display());
+        String::new()
+    });
     let _ = tokio::fs::remove_dir_all(&dirs.root).await;
     if rolled {
         Ok(unloaded_worlds(&log))
@@ -395,6 +402,8 @@ mod tests {
                    Found 80 World Types:";
         assert_eq!(unloaded_worlds(log), ["ffmq", "messenger"]);
         assert!(unloaded_worlds("Found 84 World Types:\nDone. Enjoy.").is_empty());
+        let zipped = "Could not load world WorldSource(/data/custom_worlds/foo_bar.apworld, is_zip=True, relative=False):";
+        assert_eq!(unloaded_worlds(zipped), ["foo_bar"]);
     }
 
     #[test]

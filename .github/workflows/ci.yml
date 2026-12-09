@@ -75,8 +75,8 @@ jobs:
             || { echo "::error file=Cargo.toml::rust-version should be ${pin%.*}, matching the toolchain pin ($pin)"; exit 1; }
       - name: Bundle and installer pin the same requests
         run: |
-          a=$(grep -o 'requests==[0-9.]*' packaging/bundle/Containerfile)
-          b=$(grep -o 'requests==[0-9.]*' scripts/bifrost_ap_install.py)
+          a=$(grep -o 'requests==[0-9.]*' packaging/bundle/Containerfile || true)
+          b=$(grep -o 'requests==[0-9.]*' scripts/bifrost_ap_install.py || true)
           [ -n "$a" ] && [ "$a" = "$b" ] \
             || { echo "::error::requests pins differ: bundle '$a', installer '$b'"; exit 1; }
       - name: Image and bundle pin the same Archipelago

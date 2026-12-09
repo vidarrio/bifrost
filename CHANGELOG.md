@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+**Upgrading:** an Archipelago release installed from Settings → Archipelago
+before this version still lacks `requests`, so FFMQ, The Messenger, OSRS and
+Super Metroid don't load on it. Install it into that release in place, as the
+user Bifrost runs as (inside the container for the image):
+`<data dir>/ap/<version>/venv/bin/python -m pip install requests==2.34.2`.
+That works for any install, including the active one and one a season is
+pinned to, which Settings won't remove. The bundled Archipelago needs nothing:
+updating Bifrost brings it.
+
 ### Fixed
 
 - Final Fantasy Mystic Quest, The Messenger, Old School RuneScape and Super
@@ -18,10 +27,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Both now install `requests`, and installing a release reports any world
   that doesn't load. The container image's own Archipelago wasn't affected.
 
-### Upgrading
-
-- A release installed from Settings → Archipelago before this version still
-  lacks `requests`: remove it there and install it again.
 
 ## [0.6.3] - 2026-12-09
 
