@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A failed generation or test generation no longer repeats Archipelago's
+  error output in the red banner, which made the page very long: the banner
+  says it failed, and the output is in the scrolling log box below it.
+
 ## [0.6.3] - 2026-12-09
 
 ### Changed
