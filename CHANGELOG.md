@@ -26,7 +26,9 @@ updating Bifrost brings it.
   (logging `ModuleNotFoundError`), so a signup for one of them would fail.
   Both now install `requests`, and installing a release reports any world
   that doesn't load. The container image's own Archipelago wasn't affected.
-
+- A failed generation or test generation no longer repeats Archipelago's
+  error output in the red banner, which made the page very long: the banner
+  says it failed, and the output is in the scrolling log box below it.
 
 ## [0.6.3] - 2026-12-09
 

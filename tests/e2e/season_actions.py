@@ -223,7 +223,10 @@ try:
           "admin/test-generate" in page and f'name="exclude" value="{subs["BoomAnn"]}"' in page)
     post(mod, f"/s/{sid}/admin/test-generate")
     page = done() or ""
-    check("a test with everyone fails, in red", 'class="banner bad">Test failed' in page, re.findall(r'class="banner[^"]*">[^<]*', page))
+    banners = re.findall(r'class="banner[^"]*">([^<]*)', page)
+    check("a test with everyone fails, in red, saying only that",
+          '<div class="banner bad">Test generation failed. The log below says why.</div>' in page
+          and not any("Boom: this world" in t for t in banners), banners)
     log = re.search(r'<pre id="genlog"[^>]*>(.*?)</pre>', page, re.S)
     check("…its whole log is in a box, naming the culprit", log and "Boom: this world refuses BoomAnn" in log.group(1), (log.group(1)[-400:] if log else page[-600:]))
     check("…with copy and download buttons", 'id="genlogcopy"' in page and 'href="admin/generation-log"' in page)
@@ -258,7 +261,8 @@ try:
     post(mod, f"/s/{sid}/admin/generate")
     page = done() or ""
     log = re.search(r'<pre id="genlog"[^>]*>(.*?)</pre>', page, re.S)
-    check("a real generation that fails shows its log too", "Failed" in page and log and "Boom: this world refuses BoomAnn" in log.group(1),
+    check("a real generation that fails shows its log too, and only there",
+          '<div class="banner bad">Generation failed. The log below says why.</div>' in page and log and "Boom: this world refuses BoomAnn" in log.group(1),
           re.findall(r'class="banner[^"]*">[^<]*', page))
 
 finally:
