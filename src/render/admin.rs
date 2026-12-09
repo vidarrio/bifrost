@@ -84,6 +84,35 @@ fn test_generation_form(subs: &[SubmissionRow]) -> String {
     )
 }
 
+/// Longest a banner gets before it's cut short.
+const BANNER_MAX: usize = 200;
+
+/// What the generation banner says. A failure whose message is Archipelago's
+/// output (or just long) only says it failed when the log box below has the
+/// rest, so the page doesn't carry the error twice. A test run always writes
+/// its log, even one that didn't get going, so a failed test always defers to
+/// it; a real run's early refusals ("already live") aren't logged and keep
+/// their reason. Anything else long is cut short.
+fn banner_text(msg: &str, bad: bool, has_log: bool) -> String {
+    let long =
+        msg.contains("generation error:") || msg.contains('\n') || msg.chars().count() > BANNER_MAX;
+    if bad && has_log {
+        if msg.starts_with("Test failed") {
+            return "Test generation failed. The log below says why.".into();
+        }
+        if msg.starts_with("Failed") && long {
+            return "Generation failed. The log below says why.".into();
+        }
+    }
+    let line = msg.lines().next().unwrap_or("");
+    if line.chars().count() > BANNER_MAX || line.len() < msg.trim_end().len() {
+        let cut: String = line.chars().take(BANNER_MAX).collect();
+        format!("{}…", cut.trim_end())
+    } else {
+        msg.to_string()
+    }
+}
+
 /// The last generation's log, in a box of its own that scrolls, with buttons
 /// to copy it and to download it. Open when it failed, or was a test.
 fn generation_log_box(rec: &crate::generate::GenRecord, log: &str) -> String {
@@ -417,9 +446,10 @@ pub fn admin_page(
     let mark = if running { "⏳ " } else { "" };
     // Nothing to say before anything has run.
     if running || gen_msg != "idle" {
+        let has_log = !running && genlog.is_some();
         b.push_str(&format!(
             r#"<div class="{cls}">{mark}{}</div>"#,
-            esc(gen_msg)
+            esc(&banner_text(gen_msg, cls == "banner bad", has_log))
         ));
     }
     if running {
@@ -1001,3 +1031,58 @@ form.addEventListener('submit',function(e){
   append(j&&j.output?j.output:'(no output)');run.disabled=false;inp.value='';inp.focus();cands=[];render();
  }).catch(function(){append('error: request failed');run.disabled=false;});
 });"#;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_failed_test_defers_to_its_log() {
+        let wall = format!(
+            "Test failed: generation error: {}",
+            "Exception: bad option | ".repeat(200)
+        );
+        assert_eq!(
+            banner_text(&wall, true, true),
+            "Test generation failed. The log below says why."
+        );
+        // Even a short reason: a test run always logs it.
+        assert_eq!(
+            banner_text("Test failed: no signups to generate", true, true),
+            "Test generation failed. The log below says why."
+        );
+    }
+
+    #[test]
+    fn a_failed_generation_defers_only_when_its_message_is_the_output() {
+        let wall = format!("Failed: generation error: {}", "x".repeat(50));
+        assert_eq!(
+            banner_text(&wall, true, true),
+            "Generation failed. The log below says why."
+        );
+        // An early refusal isn't in the log, so it keeps its reason.
+        let early = "Failed: the season is already live; re-roll it instead";
+        assert_eq!(banner_text(early, true, true), early);
+    }
+
+    #[test]
+    fn without_a_log_a_long_message_is_cut_short() {
+        let wall = format!("Failed: generation error: {}", "y".repeat(1000));
+        let shown = banner_text(&wall, true, false);
+        assert!(
+            shown.ends_with('…') && shown.chars().count() == BANNER_MAX + 1,
+            "{shown}"
+        );
+        assert_eq!(banner_text("Failed: one\ntwo", true, false), "Failed: one…");
+        let live = format!("Generated, but couldn't go live: {}", "z".repeat(300));
+        assert!(banner_text(&live, true, true).starts_with("Generated, but couldn't go live: zzz"));
+        assert!(banner_text(&live, true, true).chars().count() <= BANNER_MAX + 1);
+    }
+
+    #[test]
+    fn other_messages_are_left_alone() {
+        for m in ["Generated", "Test passed: 3 slots", "⏳ generating"] {
+            assert_eq!(banner_text(m, false, true), m);
+        }
+    }
+}
