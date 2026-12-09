@@ -71,6 +71,8 @@ try:
     done = wait_for(lambda: (p := get(root, "/admin/settings").text) and "page refreshes" not in p and p, 1800, 10)
     check("installing a release works with the bundled Python", done and "passed a test generation" in done,
           re.findall(r'class="banner[^"]*">[^<]*', done or ""))
+    check("…loading every core world (requests included)", done and "didn't load" not in done,
+          re.findall(r"These worlds didn't load[^<]*", done or ""))
 finally:
     srv.stop()
 

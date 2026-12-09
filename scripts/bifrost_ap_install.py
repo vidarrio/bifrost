@@ -41,6 +41,10 @@ MAX_ASSET = 2 * 1024 * 1024 * 1024
 # The API's address; the tests point it at a stand-in.
 API = os.environ.get("BIFROST_GITHUB_API", "https://api.github.com").rstrip("/")
 SKIP = re.compile(r"^\s*(kivy|kivymd)\b", re.I)
+# What Archipelago gets only through Kivy but its worlds need without it:
+# FFMQ, The Messenger, OSRS and Super Metroid import requests when they load.
+# The same pin as packaging/bundle/Containerfile's (CI checks they match).
+EXTRA = ["requests==2.34.2"]
 
 
 def say(msg):
@@ -180,7 +184,7 @@ def install(repo, tag, dest):
     say("Installing Archipelago's requirements…")
     core = os.path.join(dest, ".bifrost-requirements.txt")
     filtered(os.path.join(dest, "requirements.txt"), core)
-    ok, err = pip(py, "install", "-r", core)
+    ok, err = pip(py, "install", "-r", core, *EXTRA)
     if not ok:
         raise RuntimeError("core requirements: " + " | ".join(err))
 

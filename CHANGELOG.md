@@ -9,12 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- The native bundle couldn't play Final Fantasy Mystic Quest, The Messenger,
-  Old School RuneScape or Super Metroid: those worlds need the `requests`
-  package, which Archipelago only gets through its desktop GUI's
-  dependencies, so the bundle (which leaves the GUI out) lacked it.
-  Generation skipped the four worlds, logging `ModuleNotFoundError`, and a
-  signup for one of them would fail. The container image wasn't affected.
+- Final Fantasy Mystic Quest, The Messenger, Old School RuneScape and Super
+  Metroid couldn't be played on the native bundle's Archipelago, or on any
+  release installed from Settings → Archipelago: those worlds need the
+  `requests` package, which Archipelago only gets through its desktop GUI's
+  dependencies, which Bifrost leaves out. Generation skipped the four worlds
+  (logging `ModuleNotFoundError`), so a signup for one of them would fail.
+  Both now install `requests`, and installing a release reports any world
+  that doesn't load. The container image's own Archipelago wasn't affected.
+
+### Upgrading
+
+- A release installed from Settings → Archipelago before this version still
+  lacks `requests`: remove it there and install it again.
 
 ## [0.6.3] - 2026-12-09
 
