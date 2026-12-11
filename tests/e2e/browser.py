@@ -342,6 +342,38 @@ try:
         web.take_errors()
         ctx.close()
 
+        # --- a link to the same admin page with a tab's hash (a notification's)
+        # switches tabs without a reload
+        ctx = web.context(b, srv, root, width=1100, height=900)
+        pg = ctx.new_page()
+        settled(pg, f"/s/{sid}/admin")
+        pg.evaluate("window.__stay = 1")
+        pg.evaluate(f"location.href = '/s/{sid}/admin#tab-entries'")
+        pg.wait_for_timeout(300)
+        check("a notification's link to this page's tab opens that tab, without reloading",
+              pg.evaluate("window.__stay === 1") and pg.locator("#tab-entries").is_visible() and not pg.locator("#tab-overview").is_visible())
+        ctx.close()
+        # …clicked in the mailbox, which then closes: a player's upload waits
+        # for approval and its moderators hear of it, linking that tab.
+        post(root, "/admin/catalog/approval", data={"mode": "manual"})
+        uma = srv.invite_user(root, "uma")
+        post(uma, f"/s/{sid}/signup/apworld", files={"apworld": ("bar.apworld", fixture("bar.apworld"))})
+        ctx = web.context(b, srv, root, width=1100, height=900)
+        pg = ctx.new_page()
+        settled(pg, f"/s/{sid}/admin")
+        pg.evaluate("window.__stay = 1")
+        pg.locator("#mailbtn").click()
+        entry = pg.locator("#mailbox a", has_text="uma uploaded bar.apworld")
+        entry.wait_for(timeout=5000)
+        entry.click()
+        pg.wait_for_timeout(300)
+        check("clicking that notice in the mailbox opens the tab and closes the mailbox",
+              pg.evaluate("window.__stay === 1") and pg.locator("#tab-entries").is_visible() and pg.locator("#mailbox").count() == 0)
+        pg.go_back()
+        pg.wait_for_timeout(300)
+        check("…and Back returns to the first tab", pg.locator("#tab-overview").is_visible() and not pg.locator("#tab-entries").is_visible())
+        ctx.close()
+
         # --- withdrawing a signup, on its game page: asks first
         post(root, f"/s/{sid}/signup", files={"yaml": ("w.yaml", b"name: Wanda\ngame: ChecksFinder\nChecksFinder: {}\n")})
         wid = re.search(r'href="signup/game/([0-9a-z]+)">Wanda<', get(root, f"/s/{sid}/signup").text)

@@ -1296,6 +1296,11 @@ pub async fn catalog_add_installed(
     if crate::text::sha256_hex(&bytes) != pin.sha256 {
         return Err(format!("{file} changed on disk since it was installed."));
     }
+    // A stale page or a second click: adding it again would reset the
+    // entry's notes and the game and version a sysadmin set.
+    if db.catalog().await.iter().any(|c| c.sha256 == pin.sha256) {
+        return Err(format!("{file} is in the catalog already."));
+    }
     catalog_add(db, file, &bytes, "", "", "", "", by).await
 }
 

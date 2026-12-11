@@ -314,7 +314,7 @@ pub(super) fn ap_panel(status: &SettingsStatus) -> String {
             ));
         }
         b.push_str(&format!(
-            r#"<tr><td class="mono">{}{}</td><td class="mono">{}</td><td>{}</td><td>{acts}</td></tr>"#,
+            r#"<tr><td class="mono">{}{}</td><td class="mono">{}</td><td>{}</td><td><div class="acts">{acts}</div></td></tr>"#,
             esc(&i.version),
             if i.bundled { " · bundled" } else { "" },
             esc(&i.dir.display().to_string()),
@@ -592,7 +592,7 @@ pub fn catalog_page(
                 )
             };
             body.push_str(&format!(
-                r#"<tr><td>{}</td><td class="mono">{}</td><td class="mono">{}</td><td class="mono" title="{}"><a href="/admin/catalog/offer/download?sha256={}">{}</a> · {}…</td><td>{} · {}{approved} · <a href="/s/{}/admin">season</a></td><td>{} {}</td></tr>"#,
+                r#"<tr><td>{}</td><td class="mono">{}</td><td class="mono">{}</td><td class="mono" title="{}"><a href="/admin/catalog/offer/download?sha256={}">{}</a> · {}…</td><td>{} · {}{approved} · <a href="/s/{}/admin#tab-entries">season</a></td><td><div class="acts">{} {}</div></td></tr>"#,
                 esc(&o.game),
                 esc(&o.version),
                 if o.replaces.is_empty() { "new".to_string() } else { esc(&o.replaces) },

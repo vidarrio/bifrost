@@ -18,6 +18,18 @@ updating Bifrost brings it.
 
 ### Fixed
 
+- A season's installed world that's in the catalog already (added there after
+  the season installed it) no longer offers **add to catalog**; its row says
+  it's in the catalog.
+- The catalog page's offered worlds, the Archipelago versions and the accounts
+  table keep their buttons apart.
+- A moderator's notice of an upload waiting for approval, or of signups that
+  need attention, opens the season admin page's **Signups & apworlds** tab
+  (where they're dealt with) instead of its overview, also when that page is
+  already open.
+- A season's upload isn't offered for the catalog when the catalog has a newer
+  version of its game, and adding a file the catalog already holds is refused
+  instead of resetting that entry's notes.
 - Final Fantasy Mystic Quest, The Messenger, Old School RuneScape and Super
   Metroid couldn't be played on the native bundle's Archipelago, or on any
   release installed from Settings → Archipelago: those worlds need the

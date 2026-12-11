@@ -122,8 +122,9 @@ try:
     check("…in their mailbox too", any("Your signup Bofoo in" in n["text"] and "needs attention" in n["text"]
                                        and n["link"].startswith(f"{S}/signup/game/") for n in mail(bob)), mail(bob))
     check("the season's moderators heard it was waiting", any(n["text"].startswith("alice uploaded foo.apworld (Foo Finder) in") and "waiting for approval" in n["text"]
-                                                            and n["link"] == f"{S}/admin" for n in mail(root)), mail(root))
-    check("…and that a signup needs attention", any(n["text"].startswith("The signup Bofoo in") for n in mail(root)), mail(root))
+                                                            and n["link"] == f"{S}/admin#tab-entries" for n in mail(root)), mail(root))
+    check("…and that a signup needs attention, both linking to the tab they're dealt on",
+          any(n["text"].startswith("The signup Bofoo in") and n["link"] == f"{S}/admin#tab-entries" for n in mail(root)), mail(root))
     check("the uploader hears their world was approved", any(n["text"].startswith("root approved your foo.apworld in") for n in mail(alice)), mail(alice))
     adm = get(root, f"{S}/admin").text
     check("…and the moderators, who can dismiss it", "Signups that need attention" in adm and ">dismiss<" in adm)
@@ -209,6 +210,11 @@ try:
     post(root, f"{S}/admin/worlds/to-catalog", data={"name": "foo.apworld"})
     cat = get(root, "/admin/catalog").text
     check("season world added to the catalog", "foo.apworld" in cat and "Foo Finder" in cat)
+    row = re.search(r'<div class="hintrow"><span>foo\.apworld .*?</div>', get(root, f"{S}/admin").text, re.S)
+    r = post(root, f"{S}/admin/worlds/to-catalog", data={"name": "foo.apworld"})
+    check("…and adding the same file again is refused", "is in the catalog already" in r.text, re.findall(r'class="banner[^"]*">[^<]*', r.text))
+    check("…after which its season row says so and stops offering it",
+          row and "in the catalog" in row.group(0) and "admin/worlds/to-catalog" not in row.group(0), row.group(0) if row else None)
 
     # a second season: an upload matching a catalog entry needs no approval
     sid2 = new_season(root, "Summer")
@@ -508,6 +514,11 @@ try:
     sid4_worlds = os.path.join(srv.data, "seasons", sid4, "worlds")
     check("a player can't update a season's world", "late40.apworld" not in os.listdir(sid4_worlds))
     check("a moderator is offered the update", ">update to the catalog's 4.0.0<" in get(dave, f"/s/{sid4}/admin").text)
+    rows = {m.group(1): m.group(0) for m in re.finditer(r'<div class="hintrow"><span>(\S+\.apworld) .*?</div>', get(root, f"/s/{sid4}/admin").text, re.S)}
+    check("…and with the catalog's newer version there, the older upload isn't offered to the catalog",
+          "late.apworld" in rows and "admin/worlds/to-catalog" not in rows["late.apworld"], rows.get("late.apworld"))
+    check("…while an upload the catalog has no version of still is",
+          "plain.apworld" in rows and "admin/worlds/to-catalog" in rows["plain.apworld"], rows.get("plain.apworld"))
     r = post(dave, f"/s/{sid4}/admin/worlds/update", data={"name": "late.apworld"})
     installed = os.listdir(sid4_worlds)
     check("…and can update, to the catalog's file name", "Updated Late Game to the catalog's 4.0.0" in r.text

@@ -694,7 +694,14 @@ pub fn admin_page(
         b.push_str(r#"<div class="empty">None installed.</div>"#);
     } else {
         for w in apworlds {
-            let to_catalog = if sysadmin && w.pinned && !w.catalog {
+            // Not when the catalog has it, or a newer version of its game
+            // (`update`): adding this one would fail or replace the newer.
+            let to_catalog = if sysadmin
+                && w.pinned
+                && !w.catalog
+                && !w.in_catalog
+                && w.update.is_none()
+            {
                 action_btn(
                     "admin/worlds/to-catalog",
                     &[("name", &w.file)],
@@ -719,9 +726,10 @@ pub fn admin_page(
                 _ => String::new(),
             };
             b.push_str(&format!(
-                r#"<div class="hintrow"><span>{} <span class="statline">· {}</span></span><span class="acts">{update} {to_catalog} {}</span></div>"#,
+                r#"<div class="hintrow"><span>{} <span class="statline">· {}{}</span></span><span class="acts">{update} {to_catalog} {}</span></div>"#,
                 esc(&w.file),
                 esc(&w.detail),
+                if w.in_catalog && !w.catalog { " · in the catalog" } else { "" },
                 if pre_gen {
                 action_btn(
                     "admin/delete-apworld",
