@@ -46,7 +46,12 @@ function load(panels, hash = '', search = '') {
     },
   }));
   const bar = {
-    querySelector: (q) => (q === '.gtab' ? buttons[0] : buttons.find((b) => q === `.gtab[data-tab="${b.tab}"]`) || null),
+    querySelector: (q) =>
+      q === '.gtab'
+        ? buttons[0]
+        : q === '.gtab.on'
+          ? buttons.find((b) => b.classList.has('on')) || null
+          : buttons.find((b) => q === `.gtab[data-tab="${b.tab}"]`) || null,
     querySelectorAll: (q) => (assert.equal(q, '.gtab'), buttons),
     addEventListener: (type, f) => (assert.equal(type, 'click'), listeners.push(f)),
   };
