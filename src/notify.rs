@@ -148,24 +148,42 @@ async fn to_all(
     }
 }
 
+/// Where a moderator notice links: the season's admin page, on the tab
+/// where it's dealt with.
+#[derive(Clone, Copy)]
+enum AdminTab {
+    /// Generation, the server: the page's first tab.
+    Overview,
+    /// Signups and uploaded worlds, where uploads are approved.
+    Entries,
+}
+
+impl AdminTab {
+    fn link(self, season: Id) -> String {
+        match self {
+            AdminTab::Overview => format!("/s/{season}/admin"),
+            AdminTab::Entries => format!("/s/{season}/admin#tab-entries"),
+        }
+    }
+}
+
 /// A season's moderators (its owner and co-moderators who still have a
 /// moderator's role and aren't disabled), but not `except`.
-async fn to_mods(db: &Db, season: Id, except: Option<i64>, text: &str, again: Again) {
+async fn to_mods(
+    db: &Db,
+    season: Id,
+    tab: AdminTab,
+    except: Option<i64>,
+    text: &str,
+    again: Again,
+) {
     let mods: Vec<i64> = db
         .active_season_mods(season)
         .await
         .into_iter()
         .filter(|m| Some(*m) != except)
         .collect();
-    to_all(
-        db,
-        mods,
-        Some(season),
-        text,
-        &format!("/s/{season}/admin"),
-        again,
-    )
-    .await;
+    to_all(db, mods, Some(season), text, &tab.link(season), again).await;
 }
 
 /// Every sysadmin.
@@ -188,7 +206,7 @@ pub async fn upload_waiting(db: &Db, season: Id, uploader: &str, file: &str, gam
     };
     let except = db.account_by_name(uploader).await.map(|a| a.id);
     let text = format!("{uploader} uploaded {what} in {name}; it's waiting for approval.");
-    to_mods(db, season, except, &text, Again::Always).await;
+    to_mods(db, season, AdminTab::Entries, except, &text, Again::Always).await;
 }
 
 /// Signups in a season need attention (for its moderators; each player
@@ -224,7 +242,7 @@ pub async fn signups_flagged_for_mods(
             )
         }
     };
-    to_mods(db, season, except, &text, Again::Always).await;
+    to_mods(db, season, AdminTab::Entries, except, &text, Again::Always).await;
 }
 
 /// A season's generation (or re-roll) ended, well or not.
@@ -233,6 +251,7 @@ pub async fn generated(db: &Db, season: Id, outcome: &str) {
     to_mods(
         db,
         season,
+        AdminTab::Overview,
         None,
         &format!("{name}: {}.", sentence(outcome)),
         Again::Always,
@@ -245,7 +264,15 @@ pub async fn server_stopped(db: &Db, season: Id, status: &str) {
     let name = season_name(db, season).await;
     let text =
         format!("{name}'s game server stopped unexpectedly ({status}). Bifrost is restarting it.");
-    to_mods(db, season, None, &text, Again::After(RECURRING)).await;
+    to_mods(
+        db,
+        season,
+        AdminTab::Overview,
+        None,
+        &text,
+        Again::After(RECURRING),
+    )
+    .await;
 }
 
 /// A live season's game server won't start again.
@@ -255,7 +282,15 @@ pub async fn server_wont_start(db: &Db, season: Id, error: &str) {
         "{name}'s game server won't start: {}. Bifrost keeps trying.",
         sentence(error)
     );
-    to_mods(db, season, None, &text, Again::After(RECURRING)).await;
+    to_mods(
+        db,
+        season,
+        AdminTab::Overview,
+        None,
+        &text,
+        Again::After(RECURRING),
+    )
+    .await;
 }
 
 /// A world was offered for the catalog.

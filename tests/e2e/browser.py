@@ -342,6 +342,18 @@ try:
         web.take_errors()
         ctx.close()
 
+        # --- a link to the same admin page with a tab's hash (a notification's)
+        # switches tabs without a reload
+        ctx = web.context(b, srv, root, width=1100, height=900)
+        pg = ctx.new_page()
+        settled(pg, f"/s/{sid}/admin")
+        pg.evaluate("window.__stay = 1")
+        pg.evaluate(f"location.href = '/s/{sid}/admin#tab-entries'")
+        pg.wait_for_timeout(300)
+        check("a notification's link to this page's tab opens that tab, without reloading",
+              pg.evaluate("window.__stay === 1") and pg.locator("#tab-entries").is_visible() and not pg.locator("#tab-overview").is_visible())
+        ctx.close()
+
         # --- withdrawing a signup, on its game page: asks first
         post(root, f"/s/{sid}/signup", files={"yaml": ("w.yaml", b"name: Wanda\ngame: ChecksFinder\nChecksFinder: {}\n")})
         wid = re.search(r'href="signup/game/([0-9a-z]+)">Wanda<', get(root, f"/s/{sid}/signup").text)

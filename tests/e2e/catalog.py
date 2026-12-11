@@ -122,8 +122,9 @@ try:
     check("…in their mailbox too", any("Your signup Bofoo in" in n["text"] and "needs attention" in n["text"]
                                        and n["link"].startswith(f"{S}/signup/game/") for n in mail(bob)), mail(bob))
     check("the season's moderators heard it was waiting", any(n["text"].startswith("alice uploaded foo.apworld (Foo Finder) in") and "waiting for approval" in n["text"]
-                                                            and n["link"] == f"{S}/admin" for n in mail(root)), mail(root))
-    check("…and that a signup needs attention", any(n["text"].startswith("The signup Bofoo in") for n in mail(root)), mail(root))
+                                                            and n["link"] == f"{S}/admin#tab-entries" for n in mail(root)), mail(root))
+    check("…and that a signup needs attention, both linking to the tab they're dealt on",
+          any(n["text"].startswith("The signup Bofoo in") and n["link"] == f"{S}/admin#tab-entries" for n in mail(root)), mail(root))
     check("the uploader hears their world was approved", any(n["text"].startswith("root approved your foo.apworld in") for n in mail(alice)), mail(alice))
     adm = get(root, f"{S}/admin").text
     check("…and the moderators, who can dismiss it", "Signups that need attention" in adm and ">dismiss<" in adm)

@@ -11,6 +11,10 @@ document.querySelectorAll('form').forEach(function(f){var a=f.getAttribute('acti
 bar.addEventListener('click',function(e){var b=e.target.closest('.gtab');if(!b)return;activate(b.getAttribute('data-tab'),true);});
 document.querySelectorAll('.gtabpanel a[href]').forEach(function(a){if(a.getAttribute('href').charAt(0)==='#')return;var u;try{u=new URL(a.href);}catch(e){return;}
 if(u.origin===location.origin&&u.pathname===location.pathname&&!u.hash){u.hash=a.closest('.gtabpanel').id;a.href=u.href;}});
-var h=(location.hash||'').slice(1),el=h&&document.getElementById(h);
-if(el&&el.classList.contains('gtabpanel'))activate(h,false);
+// The hash names a tab: on load, and when it changes on the page itself
+// (a notification's link to this same page, say), which doesn't reload it.
+function fromHash(){var h=(location.hash||'').slice(1),el=h&&document.getElementById(h);
+if(el&&el.classList.contains('gtabpanel'))activate(h,false);}
+fromHash();
+window.addEventListener('hashchange',fromHash);
 })();

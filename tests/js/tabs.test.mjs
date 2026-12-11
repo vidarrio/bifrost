@@ -91,7 +91,13 @@ function load(panels, hash = '', search = '') {
       assert.fail(`unexpected selector ${q}`),
     getElementById: (id) => panelEls.find((p) => p.id === id) || null,
   };
+  const hashListeners = [];
+  page.goTo = (h) => {
+    ctx.location.hash = h;
+    hashListeners.forEach((f) => f());
+  };
   const ctx = {
+    window: { addEventListener: (type, f) => (assert.equal(type, 'hashchange'), hashListeners.push(f)) },
     document,
     location: { origin: url.origin, pathname: url.pathname, search: url.search, hash: url.hash },
     history: { replaceState: (_s, _t, u) => page.replaced.push(u) },
@@ -179,4 +185,16 @@ test("a link that can't be parsed doesn't stop the script", () => {
   const p = load({ 'tab-a': [], 'tab-b': ['http://[nope', 'season?page=2'] }, '#tab-b');
   assert.deepEqual(p.links.map((l) => l.href), ['http://[nope', `${PAGE}?page=2#tab-b`]);
   assert.deepEqual(p.open(), ['tab-b']);
+});
+
+// A link to this same page with another tab's hash (a notification's, say)
+// doesn't reload the page: the tab follows the hash.
+test('a hash that changes on the page opens its tab', () => {
+  const p = load(SEASON);
+  p.goTo('#tab-log');
+  assert.deepEqual(p.open(), ['tab-log']);
+  assert.deepEqual(p.on(), ['tab-log']);
+  assert.deepEqual(p.replaced, [], 'the address is already right');
+  p.goTo('#nope');
+  assert.deepEqual(p.open(), ['tab-log'], "a hash that isn't a panel changes nothing");
 });
