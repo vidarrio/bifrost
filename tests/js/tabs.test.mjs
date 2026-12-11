@@ -46,7 +46,7 @@ function load(panels, hash = '', search = '') {
     },
   }));
   const bar = {
-    querySelector: (q) => buttons.find((b) => q === `.gtab[data-tab="${b.tab}"]`) || null,
+    querySelector: (q) => (q === '.gtab' ? buttons[0] : buttons.find((b) => q === `.gtab[data-tab="${b.tab}"]`) || null),
     querySelectorAll: (q) => (assert.equal(q, '.gtab'), buttons),
     addEventListener: (type, f) => (assert.equal(type, 'click'), listeners.push(f)),
   };
@@ -197,4 +197,14 @@ test('a hash that changes on the page opens its tab', () => {
   assert.deepEqual(p.replaced, [], 'the address is already right');
   p.goTo('#nope');
   assert.deepEqual(p.open(), ['tab-log'], "a hash that isn't a panel changes nothing");
+});
+
+// Back from a tab's hash to the plain address: the first tab, as on load.
+test('a hash that changes to none opens the first tab', () => {
+  const p = load(SEASON);
+  p.goTo('#tab-log');
+  p.goTo('');
+  assert.deepEqual(p.open(), ['tab-standings']);
+  assert.deepEqual(p.on(), ['tab-standings']);
+  assert.deepEqual(p.replaced, []);
 });

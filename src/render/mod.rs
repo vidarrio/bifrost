@@ -201,7 +201,10 @@ function bifMailToggle(b){
  box.tabIndex=-1;bifMailPlace(box,b);
  var h=document.createElement('h3');h.textContent='Notifications';box.appendChild(h);
  var p=document.createElement('div');p.className='none';p.textContent='Loading…';box.appendChild(p);
- box.addEventListener('click',function(e){e.stopPropagation()});
+ // A click in the box stays in it, but following a link closes the box: a
+ // link to this same page with another tab's hash doesn't reload it. (After
+ // the click, so the link is still on the page when it's followed.)
+ box.addEventListener('click',function(e){e.stopPropagation();if(e.target.closest('a'))setTimeout(bifMailClose,0)});
  document.body.appendChild(box);b.setAttribute('aria-expanded','true');
  // Keyboard users land in the box, not at the end of the page.
  box.focus();
@@ -351,8 +354,9 @@ header .who{order:9;flex-basis:100%;text-align:right}
 /* A row's several buttons: right-aligned, spaced, and stacked (still
    right-aligned) when the row is too narrow for them side by side. */
 .hintrow>span.acts{flex:0 1 auto;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px;text-align:right}
-/* The same for a table cell's buttons (the cell itself stays a cell). */
-td>.acts{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px}
+/* A table cell's buttons: spaced the same way, from the cell's start (the
+   cell itself stays a cell). */
+td>.acts{display:flex;flex-wrap:wrap;align-items:center;gap:6px}td>.acts form{margin:0}
 .hintrow>form{flex:none}
 /* The two states have different-length labels ("★ prioritized" vs
    "☆ prioritize"), so each button sized to its own text. A shared min-width,

@@ -13,8 +13,11 @@ document.querySelectorAll('.gtabpanel a[href]').forEach(function(a){if(a.getAttr
 if(u.origin===location.origin&&u.pathname===location.pathname&&!u.hash){u.hash=a.closest('.gtabpanel').id;a.href=u.href;}});
 // The hash names a tab: on load, and when it changes on the page itself
 // (a notification's link to this same page, say), which doesn't reload it.
-function fromHash(){var h=(location.hash||'').slice(1),el=h&&document.getElementById(h);
-if(el&&el.classList.contains('gtabpanel'))activate(h,false);}
-fromHash();
-window.addEventListener('hashchange',fromHash);
+// When it changes to none (Back to the plain address), the first tab, as a
+// fresh load shows.
+var first=bar.querySelector('.gtab');first=first&&first.getAttribute('data-tab');
+function fromHash(changed){var h=(location.hash||'').slice(1),el=h&&document.getElementById(h);
+if(el&&el.classList.contains('gtabpanel'))activate(h,false);else if(changed&&!h&&first)activate(first,false);}
+fromHash(false);
+window.addEventListener('hashchange',function(){fromHash(true)});
 })();

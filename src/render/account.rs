@@ -313,7 +313,7 @@ pub fn users_page(v: &UsersView) -> Html<String> {
             ));
         }
         body.push_str(&format!(
-            r#"<tr class="{}"><td class="mono">{}{}{kind}</td><td>{role_cell}</td><td>{status}</td><td>{actions}</td></tr>"#,
+            r#"<tr class="{}"><td class="mono">{}{}{kind}</td><td>{role_cell}</td><td>{status}</td><td><div class="acts">{actions}</div></td></tr>"#,
             if a.disabled { "dead" } else { "" },
             esc(&a.username),
             if me { " (you)" } else { "" },

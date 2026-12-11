@@ -694,7 +694,14 @@ pub fn admin_page(
         b.push_str(r#"<div class="empty">None installed.</div>"#);
     } else {
         for w in apworlds {
-            let to_catalog = if sysadmin && w.pinned && !w.catalog && !w.in_catalog {
+            // Not when the catalog has it, or a newer version of its game
+            // (`update`): adding this one would fail or replace the newer.
+            let to_catalog = if sysadmin
+                && w.pinned
+                && !w.catalog
+                && !w.in_catalog
+                && w.update.is_none()
+            {
                 action_btn(
                     "admin/worlds/to-catalog",
                     &[("name", &w.file)],
