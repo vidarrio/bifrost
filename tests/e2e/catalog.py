@@ -209,6 +209,9 @@ try:
     post(root, f"{S}/admin/worlds/to-catalog", data={"name": "foo.apworld"})
     cat = get(root, "/admin/catalog").text
     check("season world added to the catalog", "foo.apworld" in cat and "Foo Finder" in cat)
+    row = re.search(r'<div class="hintrow"><span>foo\.apworld .*?</div>', get(root, f"{S}/admin").text, re.S)
+    check("…after which its season row says so and stops offering it",
+          row and "in the catalog" in row.group(0) and "admin/worlds/to-catalog" not in row.group(0), row.group(0) if row else None)
 
     # a second season: an upload matching a catalog entry needs no approval
     sid2 = new_season(root, "Summer")

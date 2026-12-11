@@ -601,6 +601,11 @@ pub struct Apworld {
     pub pinned: bool,
     /// Installed from the catalog.
     pub catalog: bool,
+    /// Its SHA-256, when its pin holds.
+    pub sha256: String,
+    /// The catalog holds this very file (it may have been added there after
+    /// this season installed it), so there's nothing to add.
+    pub in_catalog: bool,
     /// The catalog's version of its game, when that's newer than this.
     pub update: Option<String>,
 }
@@ -621,6 +626,8 @@ pub async fn list_apworlds(season: Id) -> Vec<Apworld> {
                 detail: String::new(),
                 pinned: false,
                 catalog: false,
+                sha256: String::new(),
+                in_catalog: false,
                 update: None,
             };
             w.detail = if !custom.contains(&name) {
@@ -633,6 +640,7 @@ pub async fn list_apworlds(season: Id) -> Vec<Apworld> {
                     (Some(p), Ok(h)) if p.sha256 == h => {
                         w.pinned = true;
                         w.catalog = p.catalog;
+                        w.sha256 = h.clone();
                         format!(
                             "sha256 {}… · uploaded by {} · {}",
                             &h[..12],

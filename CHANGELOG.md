@@ -18,6 +18,10 @@ updating Bifrost brings it.
 
 ### Fixed
 
+- A season's installed world that's in the catalog already (added there after
+  the season installed it) no longer offers **add to catalog**; its row says
+  it's in the catalog.
+- The catalog page's offered worlds keep their two buttons apart.
 - Final Fantasy Mystic Quest, The Messenger, Old School RuneScape and Super
   Metroid couldn't be played on the native bundle's Archipelago, or on any
   release installed from Settings → Archipelago: those worlds need the

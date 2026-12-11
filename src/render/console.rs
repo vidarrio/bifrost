@@ -592,7 +592,7 @@ pub fn catalog_page(
                 )
             };
             body.push_str(&format!(
-                r#"<tr><td>{}</td><td class="mono">{}</td><td class="mono">{}</td><td class="mono" title="{}"><a href="/admin/catalog/offer/download?sha256={}">{}</a> · {}…</td><td>{} · {}{approved} · <a href="/s/{}/admin">season</a></td><td>{} {}</td></tr>"#,
+                r#"<tr><td>{}</td><td class="mono">{}</td><td class="mono">{}</td><td class="mono" title="{}"><a href="/admin/catalog/offer/download?sha256={}">{}</a> · {}…</td><td>{} · {}{approved} · <a href="/s/{}/admin">season</a></td><td><div class="acts">{} {}</div></td></tr>"#,
                 esc(&o.game),
                 esc(&o.version),
                 if o.replaces.is_empty() { "new".to_string() } else { esc(&o.replaces) },

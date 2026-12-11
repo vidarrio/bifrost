@@ -351,6 +351,8 @@ header .who{order:9;flex-basis:100%;text-align:right}
 /* A row's several buttons: right-aligned, spaced, and stacked (still
    right-aligned) when the row is too narrow for them side by side. */
 .hintrow>span.acts{flex:0 1 auto;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px;text-align:right}
+/* The same for a table cell's buttons (the cell itself stays a cell). */
+td>.acts{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px}
 .hintrow>form{flex:none}
 /* The two states have different-length labels ("★ prioritized" vs
    "☆ prioritize"), so each button sized to its own text. A shared min-width,

@@ -42,6 +42,7 @@ pub(crate) async fn render_admin(
         let catalog = st.db.catalog().await;
         for w in &mut apworlds {
             w.update = worlds::catalog_update(&dirs, &catalog, &w.file).map(|c| c.version.clone());
+            w.in_catalog = !w.sha256.is_empty() && catalog.iter().any(|c| c.sha256 == w.sha256);
         }
     }
     // Per-player files the generator produced, with each slot's game resolved
