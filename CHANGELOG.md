@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.4] - 2026-12-12
+
 **Upgrading:** an Archipelago release installed from Settings → Archipelago
 before this version still lacks `requests`, so FFMQ, The Messenger, OSRS and
 Super Metroid don't load on it. Install it into that release in place, as the
@@ -18,6 +20,14 @@ updating Bifrost brings it.
 
 ### Fixed
 
+- Final Fantasy Mystic Quest, The Messenger, Old School RuneScape and Super
+  Metroid couldn't be played on the native bundle's Archipelago, or on any
+  release installed from Settings → Archipelago: those worlds need the
+  `requests` package, which Archipelago only gets through its desktop GUI's
+  dependencies, which Bifrost leaves out. Generation skipped the four worlds
+  (logging `ModuleNotFoundError`), so a signup for one of them would fail.
+  Both now install `requests`, and installing a release reports any world
+  that doesn't load. The container image's own Archipelago wasn't affected.
 - A season's installed world that's in the catalog already (added there after
   the season installed it) no longer offers **add to catalog**; its row says
   it's in the catalog.
@@ -30,14 +40,6 @@ updating Bifrost brings it.
 - A season's upload isn't offered for the catalog when the catalog has a newer
   version of its game, and adding a file the catalog already holds is refused
   instead of resetting that entry's notes.
-- Final Fantasy Mystic Quest, The Messenger, Old School RuneScape and Super
-  Metroid couldn't be played on the native bundle's Archipelago, or on any
-  release installed from Settings → Archipelago: those worlds need the
-  `requests` package, which Archipelago only gets through its desktop GUI's
-  dependencies, which Bifrost leaves out. Generation skipped the four worlds
-  (logging `ModuleNotFoundError`), so a signup for one of them would fail.
-  Both now install `requests`, and installing a release reports any world
-  that doesn't load. The container image's own Archipelago wasn't affected.
 - A failed generation or test generation no longer repeats Archipelago's
   error output in the red banner, which made the page very long: the banner
   says it failed, and the output is in the scrolling log box below it.
@@ -663,7 +665,8 @@ Upgrading from 0.1.x:
   a given version), checked against the release's checksums. Going back means
   restoring the pre-upgrade backup and the previous file, which it keeps.
 
-[Unreleased]: https://github.com/vidarrio/bifrost/compare/v0.6.3...HEAD
+[Unreleased]: https://github.com/vidarrio/bifrost/compare/v0.6.4...HEAD
+[0.6.4]: https://github.com/vidarrio/bifrost/compare/v0.6.3...v0.6.4
 [0.6.3]: https://github.com/vidarrio/bifrost/compare/v0.6.2...v0.6.3
 [0.6.2]: https://github.com/vidarrio/bifrost/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/vidarrio/bifrost/compare/v0.6.0...v0.6.1
