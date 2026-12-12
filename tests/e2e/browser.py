@@ -456,6 +456,29 @@ try:
             check(f"…with room between buttons stacked on top of each other ({w}px)", all(g >= 4 for g in gaps), gaps)
             ctx.close()
 
+        # --- a row's "a · b · c" wraps only between parts, and a line's first
+        # part has its "·" clipped off
+        for w in (1100, 390):
+            ctx = web.context(b, srv, root, width=w, height=900)
+            pg = ctx.new_page()
+            settled(pg, f"/s/{sid}/admin#tab-entries")
+            r = pg.evaluate("""(() => [...document.querySelectorAll('#tab-entries .dots')].map(d => {
+                const box = d.getBoundingClientRect(), ps = [...d.querySelectorAll('.p')];
+                const lines = new Map();
+                ps.forEach(p => { const t = Math.round(p.getBoundingClientRect().top); if (!lines.has(t)) lines.set(t, p); });
+                return {
+                    lines: lines.size,
+                    // each line's first part starts left of the clipping box: its dot is hidden
+                    hidden: [...lines.values()].every(p => p.getBoundingClientRect().left < box.left - 2),
+                    // a part spans lines only when it's wider than a line
+                    whole: ps.every(p => p.getClientRects().length === 1 || p.getBoundingClientRect().width >= box.width - 2),
+                }; }))()""")
+            check(f"dot lists: rows to check ({w}px)", len(r) >= 2, r)
+            check(f"…wrap between parts, each line without a leading dot ({w}px)", all(x["hidden"] and x["whole"] for x in r), r)
+            if w == 390:
+                check("…and at phone width some do wrap", any(x["lines"] > 1 for x in r), r)
+            ctx.close()
+
         # --- signing out and in: the next page never shows the old identity
         ctx = web.context(b, srv, root)
         pg = ctx.new_page()

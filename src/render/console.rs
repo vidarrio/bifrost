@@ -250,9 +250,8 @@ pub(super) fn backups_panel(status: &SettingsStatus) -> String {
         ));
         for x in &status.backups {
             b.push_str(&format!(
-                r#"<div class="hintrow"><span class="mono">{} <span class="statline">· {}</span></span><span class="acts"><a class="ghost" href="/admin/settings/backups/download?name={}">download</a> {}</span></div>"#,
-                esc(&x.name),
-                human_size(x.size),
+                r#"<div class="hintrow">{}<span class="acts"><a class="ghost" href="/admin/settings/backups/download?name={}">download</a> {}</span></div>"#,
+                dots(&[esc(&x.name)], &[human_size(x.size)]),
                 urlq(&x.name),
                 action_btn(
                     "/admin/settings/backups/delete",
@@ -389,10 +388,11 @@ pub(super) fn ap_panel(status: &SettingsStatus) -> String {
                     )
                 };
                 b.push_str(&format!(
-                    r#"<div class="hintrow"><span><b class="mono">{}</b>{pre} <span class="statline">· {} · {}</span></span>{btn}</div>"#,
-                    esc(&r.tag),
-                    esc(&r.name),
-                    esc(date),
+                    r#"<div class="hintrow">{}{btn}</div>"#,
+                    dots(
+                        &[format!(r#"<b class="mono">{}</b>{pre}"#, esc(&r.tag))],
+                        &[esc(&r.name), esc(date)]
+                    ),
                 ));
             }
         }
@@ -778,13 +778,19 @@ pub fn common_setup_page(
     body.push_str(r#"<h2>Apworld</h2>"#);
     match &v.apworld {
         Some(w) => body.push_str(&format!(
-            r#"<div class="hintrow"><span><code>{}</code> · {}</span><span>{}</span></div>"#,
-            esc(w),
-            if v.uploaded {
-                "uploaded here, so it runs as a custom world: in the sandbox"
-            } else {
-                "put in the folder on the host, so it's trusted like Bifrost's own"
-            },
+            r#"<div class="hintrow">{}<span>{}</span></div>"#,
+            dots(
+                &[
+                    format!("<code>{}</code>", esc(w)),
+                    if v.uploaded {
+                        "uploaded here, so it runs as a custom world: in the sandbox"
+                    } else {
+                        "put in the folder on the host, so it's trusted like Bifrost's own"
+                    }
+                    .to_string(),
+                ],
+                &[]
+            ),
             action_btn(
                 &format!("/admin/common-games/{}/remove", v.key),
                 &[("what", "apworld")],
@@ -809,9 +815,8 @@ pub fn common_setup_page(
     body.push_str(r#"<h2>Downloads</h2><p class="statline">Client files the game page offers, such as a mod or its loader.</p>"#);
     for (file, label) in &v.downloads {
         body.push_str(&format!(
-            r#"<div class="hintrow"><span>{} · <code>{}</code></span><span>{}</span></div>"#,
-            esc(label),
-            esc(file),
+            r#"<div class="hintrow">{}<span>{}</span></div>"#,
+            dots(&[esc(label), format!("<code>{}</code>", esc(file))], &[]),
             action_btn(
                 &format!("/admin/common-games/{}/remove", v.key),
                 &[("what", "download"), ("file", file)],

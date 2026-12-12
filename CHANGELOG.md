@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Rows that list details as "a · b · c" (a season's signups, uploads,
+  installed apworlds and player files; backups, Archipelago releases and a
+  common game's files) wrap only between details, and a wrapped line doesn't
+  start with a "·".
+
 ## [0.6.4] - 2026-12-12
 
 **Upgrading:** an Archipelago release installed from Settings → Archipelago

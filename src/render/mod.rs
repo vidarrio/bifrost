@@ -46,6 +46,23 @@ pub(crate) fn script_json(json: &str) -> String {
         .replace('\u{2029}', "\\u2029")
 }
 
+/// A row's description as parts ("a · b · c", already HTML) that wrap only
+/// between parts, with no "·" at the start of a line: each part brings its
+/// own "·" in front, and the list sits one "·" to the left inside a box that
+/// clips it, so a line's first "·" falls outside. `muted` parts come after
+/// the `plain` ones, in the statline's grey.
+pub(crate) fn dots(plain: &[String], muted: &[String]) -> String {
+    let mut out = String::from(r#"<span class="dots"><span>"#);
+    for p in plain.iter().filter(|p| !p.is_empty()) {
+        out.push_str(&format!(r#"<span class="p">{p}</span>"#));
+    }
+    for p in muted.iter().filter(|p| !p.is_empty()) {
+        out.push_str(&format!(r#"<span class="p m">{p}</span>"#));
+    }
+    out.push_str("</span></span>");
+    out
+}
+
 /// HTML-escape text for an element or a quoted attribute value.
 fn esc(s: &str) -> String {
     s.replace('&', "&amp;")
@@ -350,6 +367,11 @@ header .who{order:9;flex-basis:100%;text-align:right}
 .matches{max-width:460px;margin:-4px 0 12px;display:grid;max-height:240px;overflow:auto}.matches .match{font-family:var(--mono);font-size:12px;padding:5px 8px;border:1px solid var(--bd);border-top:0;cursor:pointer;background:var(--panel)}.matches .match:hover,.matches .match.sel{background:var(--bd)}
 .hintrow{display:flex;justify-content:space-between;align-items:center;gap:10px;font-family:var(--mono);font-size:12.5px;background:var(--panel);border:1px solid var(--bd);border-radius:8px;padding:7px 10px;margin:6px 0}
 .hintrow>span{min-width:0;overflow-wrap:anywhere}
+/* dots(): a part never splits across the "·" (it wraps inside only when it's
+   longer than a line), and a line's leading "·" is clipped off. */
+.dots{display:block;overflow:hidden}.dots>span{display:block;margin-left:-1.4em}
+.dots .p{display:inline-block;max-width:100%}.dots .p::before{content:"·";display:inline-block;width:1.4em;text-align:center}
+.dots .p.m{color:var(--muted)}
 .hintrow>span.act{flex:none;white-space:nowrap}
 /* A row's several buttons: right-aligned, spaced, and stacked (still
    right-aligned) when the row is too narrow for them side by side. */

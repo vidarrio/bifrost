@@ -69,7 +69,7 @@ try:
     gen = generate(root, sid)
     check("the season generates with both", gen and "2 common games" in gen, gen)
     t = admin()
-    m = re.search(r"foo\.apworld <span class=\"statline\">· ([^<]*)<", t or "")
+    m = re.search(r'<span class="p">foo\.apworld</span>(.*?)</span></span>', t or "", re.S)
     check("a common game's apworld is staged and trusted", m and "shipped with Bifrost" in m.group(1), m and m.group(1))
     board = lambda: get(root, f"/s/{sid}/board").text
     check("the board shows each by its name", wait_for(lambda: "Clique Vanilla" in board() and "Foo Modded" in board(), 60), board()[-2000:])

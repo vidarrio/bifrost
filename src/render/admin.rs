@@ -524,11 +524,22 @@ pub fn admin_page(
         b.push_str(r#"<h2>Signups that need attention</h2><p class="warnnote">The season can't be generated until each is sorted out: replace the YAML on its page, or dismiss the signup.</p>"#);
         for s in attention {
             b.push_str(&format!(
-                r#"<div class="hintrow"><span><a href="signup/game/{}">{}</a> · by {} · <span style="color:var(--bad)">{}</span></span>{}</div>"#,
-                s.id,
-                esc(&s.slot_name),
-                esc(&s.username),
-                esc(s.held_err.as_deref().unwrap_or("")),
+                r#"<div class="hintrow">{}{}</div>"#,
+                dots(
+                    &[
+                        format!(
+                            r#"<a href="signup/game/{}">{}</a>"#,
+                            s.id,
+                            esc(&s.slot_name)
+                        ),
+                        format!("by {}", esc(&s.username)),
+                        format!(
+                            r#"<span style="color:var(--bad)">{}</span>"#,
+                            esc(s.held_err.as_deref().unwrap_or(""))
+                        ),
+                    ],
+                    &[]
+                ),
                 action_btn(
                     "admin/delete-player",
                     &[("id", &s.id.to_string())],
@@ -545,21 +556,26 @@ pub fn admin_page(
     } else {
         for s in subs {
             let held = match (&s.held_for, &s.held_err) {
-                (Some(_), Some(e)) => format!(
-                    r#" · <span style="color:var(--bad)">held: {}</span>"#,
-                    esc(e)
-                ),
+                (Some(_), Some(e)) => {
+                    format!(r#"<span style="color:var(--bad)">held: {}</span>"#, esc(e))
+                }
                 (Some(w), None) => format!(
-                    r#" · <span style="color:var(--warn)">held for {}</span>"#,
+                    r#"<span style="color:var(--warn)">held for {}</span>"#,
                     esc(w)
                 ),
                 _ => String::new(),
             };
             b.push_str(&format!(
-                r#"<div class="hintrow"><span>{} · {} · by {}{held}</span>{}</div>"#,
-                esc(&s.slot_name),
-                esc(&s.game),
-                esc(&s.username),
+                r#"<div class="hintrow">{}{}</div>"#,
+                dots(
+                    &[
+                        esc(&s.slot_name),
+                        esc(&s.game),
+                        format!("by {}", esc(&s.username)),
+                        held,
+                    ],
+                    &[]
+                ),
                 if pre_gen {
                     action_btn(
                         "admin/delete-player",
@@ -651,11 +667,19 @@ pub fn admin_page(
                 None => game,
             };
             b.push_str(&format!(
-                r#"<div class="hintrow"><span>{}{game} <span class="statline">· sha256 {}… · uploaded by {} · {}</span></span><span class="acts">{} {}</span></div>"#,
-                esc(&r.file),
-                esc(&r.sha256[..12.min(r.sha256.len())]),
-                esc(&r.uploaded_by),
-                fmt_date(r.uploaded_at),
+                r#"<div class="hintrow">{}<span class="acts">{} {}</span></div>"#,
+                dots(
+                    // The game line carries its notes joined by " · ".
+                    &format!("{}{game}", esc(&r.file))
+                        .split(" · ")
+                        .map(str::to_string)
+                        .collect::<Vec<_>>(),
+                    &[
+                        format!("sha256 {}…", esc(&r.sha256[..12.min(r.sha256.len())])),
+                        format!("uploaded by {}", esc(&r.uploaded_by)),
+                        fmt_date(r.uploaded_at),
+                    ]
+                ),
                 if pre_gen && not_newer {
                     action_btn(
                         "admin/worlds/approve",
@@ -726,10 +750,15 @@ pub fn admin_page(
                 _ => String::new(),
             };
             b.push_str(&format!(
-                r#"<div class="hintrow"><span>{} <span class="statline">· {}{}</span></span><span class="acts">{update} {to_catalog} {}</span></div>"#,
-                esc(&w.file),
-                esc(&w.detail),
-                if w.in_catalog && !w.catalog { " · in the catalog" } else { "" },
+                r#"<div class="hintrow">{}<span class="acts">{update} {to_catalog} {}</span></div>"#,
+                dots(
+                    &[esc(&w.file)],
+                    &w.detail
+                        .split(" · ")
+                        .map(esc)
+                        .chain((w.in_catalog && !w.catalog).then(|| "in the catalog".to_string()))
+                        .collect::<Vec<_>>()
+                ),
                 if pre_gen {
                 action_btn(
                     "admin/delete-apworld",
@@ -773,15 +802,28 @@ pub fn admin_page(
             );
             if o.is_spoiler {
                 b.push_str(&format!(
-                    r#"<div class="hintrow"><span><b>Spoiler</b> · <code>.{}</code> · {} · admin reference, not for players</span>{link}</div>"#,
-                    esc(&o.ext),
-                    human_size(o.size),
+                    r#"<div class="hintrow">{}{link}</div>"#,
+                    dots(
+                        &[
+                            "<b>Spoiler</b>".to_string(),
+                            format!("<code>.{}</code>", esc(&o.ext)),
+                            human_size(o.size),
+                            "admin reference, not for players".to_string(),
+                        ],
+                        &[]
+                    ),
                 ));
             } else if o.unassigned {
                 b.push_str(&format!(
-                    r#"<div class="hintrow"><span><b>{}</b> · {} · not matched to a slot (its name doesn't say which), so no game page offers it: hand it to the right player yourself</span>{link}</div>"#,
-                    esc(&o.member),
-                    human_size(o.size),
+                    r#"<div class="hintrow">{}{link}</div>"#,
+                    dots(
+                        &[
+                            format!("<b>{}</b>", esc(&o.member)),
+                            human_size(o.size),
+                            "not matched to a slot (its name doesn't say which), so no game page offers it: hand it to the right player yourself".to_string(),
+                        ],
+                        &[]
+                    ),
                 ));
             } else {
                 let game = out_slots
@@ -790,11 +832,15 @@ pub fn admin_page(
                     .map(|s| s.game.as_str())
                     .unwrap_or("—");
                 b.push_str(&format!(
-                    r#"<div class="hintrow"><span><b>{}</b>: {} · <code>.{}</code> · {}</span>{link}</div>"#,
-                    esc(&o.label),
-                    esc(game),
-                    esc(&o.ext),
-                    human_size(o.size),
+                    r#"<div class="hintrow">{}{link}</div>"#,
+                    dots(
+                        &[
+                            format!("<b>{}</b>: {}", esc(&o.label), esc(game)),
+                            format!("<code>.{}</code>", esc(&o.ext)),
+                            human_size(o.size),
+                        ],
+                        &[]
+                    ),
                 ));
             }
         }
