@@ -10,6 +10,10 @@ import zipfile
 
 from lib import Server, check, first_game, fixture, generate, get, new_season, post, summary, wait_for
 
+# A dots() row's separators (each part but the first starts with one), left
+# out so checks can read the parts side by side.
+nodots = lambda t: re.sub(r'<span class="d" aria-hidden="true">[^<]*</span>', "", t or "")
+
 srv = Server("catalog").start()
 try:
     root = srv.setup_sysadmin()
@@ -101,7 +105,7 @@ try:
     adm = get(root, f"{S}/admin").text
     check("admin page lists the request", "Apworlds waiting for approval" in adm and "Foo Finder" in adm)
     check("admin signup list marks it held", "held for foo.apworld" in adm)
-    check("…and doesn't mark it custom", "<span>Pfoo · Foo Finder · by alice · " in adm and " · custom" not in adm, adm[adm.find("Pfoo"):][:200])
+    check("…and doesn't mark it custom", '<span class="p">Pfoo</span><span class="p">Foo Finder</span><span class="p">by alice</span>' in nodots(adm) and '<span class="p">custom</span>' not in nodots(adm), adm[adm.find("Pfoo"):][:200])
     check("the request lists who's waiting", "signups waiting: " in adm and "Pfoo" in adm.split("Apworlds waiting")[1].split("<h2")[0])
 
     post(root, f"{S}/admin/generate")
@@ -210,7 +214,7 @@ try:
     post(root, f"{S}/admin/worlds/to-catalog", data={"name": "foo.apworld"})
     cat = get(root, "/admin/catalog").text
     check("season world added to the catalog", "foo.apworld" in cat and "Foo Finder" in cat)
-    row = re.search(r'<div class="hintrow"><span>foo\.apworld .*?</div>', get(root, f"{S}/admin").text, re.S)
+    row = re.search(r'<div class="hintrow"><span class="dots"><span><span class="p">foo\.apworld</span>.*?</div>', get(root, f"{S}/admin").text, re.S)
     r = post(root, f"{S}/admin/worlds/to-catalog", data={"name": "foo.apworld"})
     check("…and adding the same file again is refused", "is in the catalog already" in r.text, re.findall(r'class="banner[^"]*">[^<]*', r.text))
     check("…after which its season row says so and stops offering it",
@@ -332,8 +336,10 @@ try:
     # comes under the same name.)
     def foo_yaml(name, extra=b""):
         return fixture("foo.yaml").replace(b"Pfoo", name.encode()) + extra
-    held_in = lambda page, name: re.search(rf"<span>{name} · [^<]*<span[^>]*>held", page)
-    listed = lambda page, name: f"<span>{name} · " in page
+    # A signup's row: its parts, the held one among them.
+    row_of = lambda page, name: re.search(rf'<div class="hintrow"><span class="dots"><span><span class="p">{re.escape(name)}</span>.*?</div>', page, re.S)
+    held_in = lambda page, name: (m := row_of(page, name)) and re.search(r'<span class="p"><span style="[^"]*">held', nodots(m.group(0)))
+    listed = lambda page, name: row_of(page, name) is not None
     worlds_dir = os.path.join(srv.data, "seasons", S.removeprefix("/s/"), "worlds")
     installed_foo = lambda: open(os.path.join(worlds_dir, "foo.apworld"), "rb").read()
     pinned = b"requires:\n  game:\n    Foo Finder:\n      max: 1.0.0\n"
@@ -514,7 +520,7 @@ try:
     sid4_worlds = os.path.join(srv.data, "seasons", sid4, "worlds")
     check("a player can't update a season's world", "late40.apworld" not in os.listdir(sid4_worlds))
     check("a moderator is offered the update", ">update to the catalog's 4.0.0<" in get(dave, f"/s/{sid4}/admin").text)
-    rows = {m.group(1): m.group(0) for m in re.finditer(r'<div class="hintrow"><span>(\S+\.apworld) .*?</div>', get(root, f"/s/{sid4}/admin").text, re.S)}
+    rows = {m.group(1): m.group(0) for m in re.finditer(r'<div class="hintrow"><span class="dots"><span><span class="p">(\S+?\.apworld)</span>.*?</div>', get(root, f"/s/{sid4}/admin").text, re.S)}
     check("…and with the catalog's newer version there, the older upload isn't offered to the catalog",
           "late.apworld" in rows and "admin/worlds/to-catalog" not in rows["late.apworld"], rows.get("late.apworld"))
     check("…while an upload the catalog has no version of still is",

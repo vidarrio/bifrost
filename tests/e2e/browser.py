@@ -456,6 +456,49 @@ try:
             check(f"…with room between buttons stacked on top of each other ({w}px)", all(g >= 4 for g in gaps), gaps)
             ctx.close()
 
+        # --- a row's "a · b · c" wraps only between parts, a line's "·" at its
+        # start is clipped off, a part longer than a line keeps its text in
+        # the box, and copying keeps the separators. A held signup gives one
+        # long part.
+        post(root, f"/s/{sid}/signup", files={"yaml": ("l.yaml", b"name: Lenny\ngame: ChecksFinder\nChecksFinder: {}\n")})
+        with srv.db() as db:
+            db.execute("UPDATE submission SET held_for = 'x.apworld', held_err = ? WHERE season_id = ? AND slot_name = 'Lenny'",
+                       ("its world was rejected by a moderator, so replace the YAML with an installed game's or withdraw this signup from its page", sid))
+        for w in (1100, 390):
+            ctx = web.context(b, srv, root, width=w, height=900)
+            pg = ctx.new_page()
+            settled(pg, f"/s/{sid}/admin#tab-entries")
+            r = pg.evaluate("""(() => [...document.querySelectorAll('#tab-entries .dots')].map(d => {
+                const box = d.getBoundingClientRect(), ps = [...d.querySelectorAll('.p')];
+                const lines = new Map();
+                ps.forEach(p => { const t = Math.round(p.getBoundingClientRect().top); if (!lines.has(t)) lines.set(t, p); });
+                return {
+                    lines: lines.size,
+                    // every part's text (wrapped lines too) starts inside the box
+                    inside: ps.every(p => p.getBoundingClientRect().left >= box.left - 1),
+                    // each line's first part has its "·" entirely outside it
+                    hidden: [...lines.values()].every(p => { const d = p.querySelector('.d'); return !d || d.getBoundingClientRect().right <= box.left + 1; }),
+                    // a part is one box (it never splits across a "·"), and one
+                    // that wraps inside itself is as wide as the row allows
+                    whole: ps.every(p => {
+                        const cs = getComputedStyle(p), r = p.getBoundingClientRect();
+                        const line = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.5;
+                        const room = box.width - parseFloat(cs.fontSize) * 1.8;
+                        return cs.display === 'inline-block' && (r.height < line * 1.5 || r.width >= room - 4);
+                    }),
+                    long: ps.some(p => p.getBoundingClientRect().height > 30),
+                }; }))()""")
+            check(f"dot lists: rows to check ({w}px)", len(r) >= 2, r)
+            check(f"…wrap between parts, text inside the box, no line starting with a dot ({w}px)",
+                  all(x["inside"] and x["hidden"] and x["whole"] for x in r), r)
+            if w == 390:
+                check("…at phone width rows wrap, and a long part wraps inside itself", any(x["lines"] > 1 for x in r) and any(x["long"] for x in r), r)
+                copied = pg.evaluate("""(() => { const d = [...document.querySelectorAll('#tab-entries .dots')].find(d => d.textContent.includes('Lenny'));
+                    const s = getSelection(); s.removeAllRanges(); const r = document.createRange(); r.selectNodeContents(d); s.addRange(r); return s.toString(); })()""")
+                copied = copied.replace("\u00a0", " ")
+                check("…and copying a row keeps its separators, without one in front", copied.startswith("Lenny · by root · its world was rejected"), copied)
+            ctx.close()
+
         # --- signing out and in: the next page never shows the old identity
         ctx = web.context(b, srv, root)
         pg = ctx.new_page()
