@@ -46,18 +46,25 @@ pub(crate) fn script_json(json: &str) -> String {
         .replace('\u{2029}', "\\u2029")
 }
 
-/// A row's description as parts ("a · b · c", already HTML) that wrap only
-/// between parts, with no "·" at the start of a line: each part brings its
-/// own "·" in front, and the list sits one "·" to the left inside a box that
-/// clips it, so a line's first "·" falls outside. `muted` parts come after
-/// the `plain` ones, in the statline's grey.
+/// A row's description as parts ("a · b · c", each already HTML) that wrap
+/// only between parts, with no "·" at the start of a line. Each part keeps
+/// its "·" in its own left margin, and the list sits one margin to the left
+/// inside a box that clips it, so a line's first "·" falls outside while the
+/// part's text (wrapped lines too) starts at the box's edge. The "·" is real
+/// text (copying a row keeps it) but hidden from screen readers. `muted`
+/// parts come after the `plain` ones, in the statline's grey.
 pub(crate) fn dots(plain: &[String], muted: &[String]) -> String {
+    const SEP: &str = "<span class=\"d\" aria-hidden=\"true\">\u{a0}·\u{a0}</span>";
     let mut out = String::from(r#"<span class="dots"><span>"#);
-    for p in plain.iter().filter(|p| !p.is_empty()) {
-        out.push_str(&format!(r#"<span class="p">{p}</span>"#));
-    }
-    for p in muted.iter().filter(|p| !p.is_empty()) {
-        out.push_str(&format!(r#"<span class="p m">{p}</span>"#));
+    let parts = plain
+        .iter()
+        .map(|p| (p, "p"))
+        .chain(muted.iter().map(|p| (p, "p m")));
+    // The first part always starts a line, so its "·" would only be clipped
+    // (and copied): it has none.
+    for (n, (p, class)) in parts.filter(|(p, _)| !p.is_empty()).enumerate() {
+        let sep = if n == 0 { "" } else { SEP };
+        out.push_str(&format!(r#"<span class="{class}">{sep}{p}</span>"#));
     }
     out.push_str("</span></span>");
     out
@@ -367,10 +374,12 @@ header .who{order:9;flex-basis:100%;text-align:right}
 .matches{max-width:460px;margin:-4px 0 12px;display:grid;max-height:240px;overflow:auto}.matches .match{font-family:var(--mono);font-size:12px;padding:5px 8px;border:1px solid var(--bd);border-top:0;cursor:pointer;background:var(--panel)}.matches .match:hover,.matches .match.sel{background:var(--bd)}
 .hintrow{display:flex;justify-content:space-between;align-items:center;gap:10px;font-family:var(--mono);font-size:12.5px;background:var(--panel);border:1px solid var(--bd);border-radius:8px;padding:7px 10px;margin:6px 0}
 .hintrow>span{min-width:0;overflow-wrap:anywhere}
-/* dots(): a part never splits across the "·" (it wraps inside only when it's
-   longer than a line), and a line's leading "·" is clipped off. */
-.dots{display:block;overflow:hidden}.dots>span{display:block;margin-left:-1.4em}
-.dots .p{display:inline-block;max-width:100%}.dots .p::before{content:"·";display:inline-block;width:1.4em;text-align:center}
+/* dots(): parts wrap only between each other (one longer than a line wraps
+   inside, its lines starting at the box's edge); each part's "·" sits in its
+   left margin, so a line's first one is clipped off. */
+.dots{display:block;overflow:hidden}.dots>span{display:block;margin-left:-1.8em}
+.dots .p{display:inline-block;position:relative;margin-left:1.8em;max-width:calc(100% - 1.8em)}
+.dots .p>.d{position:absolute;right:100%;top:0;width:1.8em;text-align:center;white-space:nowrap}
 .dots .p.m{color:var(--muted)}
 .hintrow>span.act{flex:none;white-space:nowrap}
 /* A row's several buttons: right-aligned, spaced, and stacked (still

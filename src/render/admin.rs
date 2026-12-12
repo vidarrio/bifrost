@@ -607,73 +607,66 @@ pub fn admin_page(
     if !requests.is_empty() {
         b.push_str(r#"<h2>Apworlds waiting for approval</h2><p class="statline">Uploads that aren't in the catalog. Approving installs one and checks the signups held for it; nothing runs its code before then. A sysadmin's approval can add it to the catalog too; a season moderator's passes it to the sysadmins to consider.</p>"#);
         for r in requests {
-            let game = if r.game.is_empty() {
-                String::new()
-            } else {
-                format!(" · {}", esc(&r.game))
-            };
+            // Its details, each a part of its own (never split from one
+            // string: a game name or a version may contain " · ").
+            let mut parts = vec![esc(&r.file)];
+            if !r.game.is_empty() {
+                parts.push(esc(&r.game));
+            }
             let waiting: Vec<String> = subs
                 .iter()
                 .filter(|s| s.held_for.as_deref() == Some(r.file.as_str()))
                 .map(|s| esc(&s.slot_name))
                 .collect();
-            let game = if waiting.is_empty() {
-                game
-            } else {
-                format!("{game} · signups waiting: {}", waiting.join(", "))
-            };
+            if !waiting.is_empty() {
+                parts.push(format!("signups waiting: {}", waiting.join(", ")));
+            }
             // A newer version of a game the season has replaces it.
             let dirs = crate::config::get().season(season.id);
             let mut not_newer = false;
             let mut versions = String::new();
-            let game = match crate::worlds::installed_for_game(&dirs, &r.game) {
-                Some((have, sha, ver)) if sha != r.sha256 => {
-                    let have = esc(if ver.is_empty() { &have } else { &ver });
-                    let theirs = crate::worlds::manifest_of(&dirs.pending.join(&r.file)).version;
-                    if crate::worlds::version_newer(&theirs, &ver) {
-                        format!(
-                            "{game} · <b>replaces the season's {have}</b>; approving checks every signup for {} against it again",
+            if let Some((have, sha, ver)) = crate::worlds::installed_for_game(&dirs, &r.game)
+                && sha != r.sha256
+            {
+                let have = esc(if ver.is_empty() { &have } else { &ver });
+                let theirs = crate::worlds::manifest_of(&dirs.pending.join(&r.file)).version;
+                if crate::worlds::version_newer(&theirs, &ver) {
+                    parts.push(format!(
+                            "<b>replaces the season's {have}</b>; approving checks every signup for {} against it again",
                             esc(&r.game)
-                        )
-                    } else {
-                        not_newer = true;
-                        let v = |v: &str| {
-                            if v.is_empty() {
-                                "no version".to_string()
-                            } else {
-                                v.to_string()
-                            }
-                        };
-                        versions = format!(
-                            "{} (declares {}) in place of the season's {}",
-                            r.file,
-                            v(&theirs),
-                            v(&ver)
-                        );
-                        format!(
-                            "{game} · the season already has {have}, and this doesn't declare a newer version: reject it, or replace it anyway"
-                        )
-                    }
+                        ));
+                } else {
+                    not_newer = true;
+                    let v = |v: &str| {
+                        if v.is_empty() {
+                            "no version".to_string()
+                        } else {
+                            v.to_string()
+                        }
+                    };
+                    versions = format!(
+                        "{} (declares {}) in place of the season's {}",
+                        r.file,
+                        v(&theirs),
+                        v(&ver)
+                    );
+                    parts.push(format!(
+                            "the season already has {have}, and this doesn't declare a newer version: reject it, or replace it anyway"
+                        ));
                 }
-                _ => game,
-            };
+            }
             // Why it couldn't be taken for a new game, so the moderator
             // knows what to look for.
-            let game = match crate::worlds::unsure_its_new(&dirs, &r.game) {
-                Some(why) => format!(
-                    r#"{game} · <span style="color:var(--warn)">{}</span>"#,
+            if let Some(why) = crate::worlds::unsure_its_new(&dirs, &r.game) {
+                parts.push(format!(
+                    r#"<span style="color:var(--warn)">{}</span>"#,
                     esc(&sentence_case(&why))
-                ),
-                None => game,
-            };
+                ));
+            }
             b.push_str(&format!(
                 r#"<div class="hintrow">{}<span class="acts">{} {}</span></div>"#,
                 dots(
-                    // The game line carries its notes joined by " · ".
-                    &format!("{}{game}", esc(&r.file))
-                        .split(" · ")
-                        .map(str::to_string)
-                        .collect::<Vec<_>>(),
+                    &parts,
                     &[
                         format!("sha256 {}…", esc(&r.sha256[..12.min(r.sha256.len())])),
                         format!("uploaded by {}", esc(&r.uploaded_by)),

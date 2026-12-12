@@ -650,23 +650,24 @@ pub fn common_catalog_page(
         body.push_str(r#"<div class="empty">No setups yet.</div>"#);
     }
     for r in rows {
-        let used = if r.seasons.is_empty() {
-            String::new()
+        let mut parts = if r.name.is_empty() {
+            vec![format!("<b>{}</b>", esc(&r.key))]
         } else {
-            format!(" · in {}", esc(&r.seasons.join(", ")))
+            vec![
+                format!(
+                    r#"<b>{}</b> <span class="by free">{}</span>"#,
+                    esc(&r.name),
+                    esc(&r.key)
+                ),
+                format!("plays as <b>{}</b>", esc(&r.slot)),
+            ]
         };
-        let head = if r.name.is_empty() {
-            format!("<b>{}</b>", esc(&r.key))
-        } else {
-            format!(
-                r#"<b>{}</b> <span class="by free">{}</span> · plays as <b>{}</b>"#,
-                esc(&r.name),
-                esc(&r.key),
-                esc(&r.slot)
-            )
-        };
+        if !r.seasons.is_empty() {
+            parts.push(format!("in {}", esc(&r.seasons.join(", "))));
+        }
         body.push_str(&format!(
-            r#"<div class="hintrow"><span>{head}{used}</span><span class="act"><a href="/admin/common-games/{k}">edit</a></span></div>"#,
+            r#"<div class="hintrow">{}<span class="act"><a href="/admin/common-games/{k}">edit</a></span></div>"#,
+            dots(&parts, &[]),
             k = esc(&r.key)
         ));
         if let Some(p) = &r.problem {

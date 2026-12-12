@@ -10,9 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Rows that list details as "a · b · c" (a season's signups, uploads,
-  installed apworlds and player files; backups, Archipelago releases and a
-  common game's files) wrap only between details, and a wrapped line doesn't
-  start with a "·".
+  installed apworlds and player files; backups, Archipelago releases, and the
+  common games and their files) wrap only between details, and a wrapped line
+  doesn't start with a "·". A detail longer than a line wraps within itself.
 
 ## [0.6.4] - 2026-12-12
 
