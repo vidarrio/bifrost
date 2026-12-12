@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The home page's footer links Bifrost's source on GitHub, with GitHub's
+  icon.
+
 ### Changed
 
 - Rows that list details as "a · b · c" (a season's signups, uploads,
