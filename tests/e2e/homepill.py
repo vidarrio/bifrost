@@ -2,6 +2,7 @@
 operator link): absent by default, present on every page once set, labelled
 HOME unless the sysadmin names it. The home page shows the site address (not the
 AP connect host) next to its title."""
+import re
 import sys
 
 from lib import Server, check, get, post, summary
@@ -30,6 +31,8 @@ try:
     page = root.get(srv.base + "/").text
     check("the home page shows the site address", "bifrost.example.org · archipelago" in page and "ap.example.org" not in page)
     check("…saved without its scheme", 'name="site_address" value="bifrost.example.org"' in get(root, "/admin/settings").text)
+    check("the home page's footer links the source on GitHub, labelled for screen readers",
+          re.search(r'<footer>.*<a class="src" href="https://github\.com/vidarrio/bifrost" title="Bifrost on GitHub" aria-label="Bifrost on GitHub"[^>]*><svg', page, re.S))
     post(root, "/admin/settings", data=dict(domain="ap.example.org", site_address="", home_url="", discords=""))
     check("no site address: the host of server.public_url instead", '<span class="tag">pub.example.org/bifrost · archipelago</span>' in root.get(srv.base + "/").text)
     r = post(root, "/admin/settings", data=dict(domain="", site_address="not an address", home_url="", discords=""))
