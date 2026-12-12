@@ -478,8 +478,14 @@ try:
                     inside: ps.every(p => p.getBoundingClientRect().left >= box.left - 1),
                     // each line's first part has its "·" entirely outside it
                     hidden: [...lines.values()].every(p => { const d = p.querySelector('.d'); return !d || d.getBoundingClientRect().right <= box.left + 1; }),
-                    // a part spans lines only when it's wider than a line
-                    whole: ps.every(p => p.getClientRects().length === 1 || p.getBoundingClientRect().width >= box.width - 30),
+                    // a part is one box (it never splits across a "·"), and one
+                    // that wraps inside itself is as wide as the row allows
+                    whole: ps.every(p => {
+                        const cs = getComputedStyle(p), r = p.getBoundingClientRect();
+                        const line = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.5;
+                        const room = box.width - parseFloat(cs.fontSize) * 1.8;
+                        return cs.display === 'inline-block' && (r.height < line * 1.5 || r.width >= room - 4);
+                    }),
                     long: ps.some(p => p.getBoundingClientRect().height > 30),
                 }; }))()""")
             check(f"dot lists: rows to check ({w}px)", len(r) >= 2, r)
