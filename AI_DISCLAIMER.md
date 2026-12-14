@@ -1,28 +1,32 @@
 # AI disclaimer
 
-Bifrost is largely AI-written. This page answers the questions the
+Most of Bifrost was written by AI. This page answers the questions the
 Archipelago community asks of every implementation.
 
 - **Was AI used?** Yes, extensively.
 - **Tools:** Anthropic's Claude, through Claude Code.
-- **What for:** writing nearly all of the code (the Rust server, the Python
-  helpers, the page scripts), the tests, the documentation, and the two small
-  MultiServer patches in Bifrost's Archipelago fork. Separate Claude sessions
-  also review each change for bugs and security problems before it's merged.
+- **What for:** writing most of the code (the Rust server, the Python helpers,
+  the page scripts), the tests, the documentation, and the two small
+  MultiServer patches in Bifrost's Archipelago fork. Since late October 2026
+  (pull request #5), a separate Claude session also reviews each change for
+  bugs and security problems before it's merged; the first month's code
+  went in without that per-change review.
 - **How much:** most of the code and docs were written by Claude, not by
   hand. The maintainer decides what to build and how it should behave, makes
   the design and security decisions (what's sandboxed, what needs approval,
   who can do what), and directs each change.
-- **Human review:** the maintainer follows every pull request: they read
-  through what changed and what the AI reviewers found, and check that each
-  finding was fixed or answered before it's merged. They haven't reviewed the
-  code line by line. They also test changes by using them, including in a
-  live season with their community, report problems back to be fixed, and
-  approve every release. Automated tests (unit, end-to-end and browser suites)
-  run on every change.
+- **Human review:** the maintainer follows every pull request, looking
+  through what changed and what the AI reviewers caught. They haven't
+  reviewed the code line by line. Every finding gets an answer, fixed or
+  explained, before a change is merged. The maintainer also tests changes by
+  using them, including in a live season with their community, reports
+  problems back to be fixed, and approves every release. Automated tests
+  (unit, end-to-end and browser suites) run on every code change.
 
-Bifrost is a server tool, not an Archipelago world. It doesn't ship any
-AI-written apworlds, and it runs every uploaded apworld in a sandbox.
+Bifrost is a server tool, not an Archipelago world, and it doesn't ship any
+AI-written apworlds. It does bundle one apworld, Universal Tracker, unmodified
+from its authors' release, which drives the in-logic lists on game pages. Every
+uploaded apworld runs in a sandbox.
 
 What that means for you:
 
