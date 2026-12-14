@@ -4,7 +4,8 @@ Bifrost runs recurring [Archipelago](https://archipelago.gg) multiworld seasons
 for a group: signups, seed generation, the Archipelago servers, a live board
 with hints, and an archive of past seasons, all from one web app.
 
-This guide has a part for each role:
+New here? The [quickstart](QUICKSTART.md) has the few steps each role takes,
+on one page. This guide is the full reference, with a part for each role:
 
 - [Players](#players): signing up, co-op partners, connecting, hints and tracking.
 - [Moderators](#moderators): creating and running seasons.

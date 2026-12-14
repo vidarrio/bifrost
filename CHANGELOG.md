@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A short quickstart (`docs/QUICKSTART.md`): the few steps players,
+  moderators and sysadmins take, linking into the user guide for details.
 - The home page's footer links Bifrost's source on GitHub, with GitHub's
   icon.
 

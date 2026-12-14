@@ -23,8 +23,10 @@ an archive of past seasons.
 
 - **[Live demo](https://demo.bifrost.vidarr.io)**: try it as a player, a
   moderator or a sysadmin, no account needed. It resets every so often.
+- **[Quickstart](docs/QUICKSTART.md)**: the few steps each role takes, on
+  one page.
 - **[User guide](docs/USER_GUIDE.md)**: how to play, run seasons and operate an
-  instance.
+  instance, in depth.
 - **[AI disclaimer](AI_DISCLAIMER.md)**: Bifrost is largely AI-written. Read
   this before you deploy it.
 - **[Changelog](CHANGELOG.md)** and **[contributing](CONTRIBUTING.md)**: what
