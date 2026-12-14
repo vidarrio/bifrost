@@ -1,13 +1,32 @@
 # AI disclaimer
 
-Much of Bifrost was written by an AI coding assistant: Anthropic's Claude,
-working through Claude Code. That includes most of the Rust and Python code,
-the tests, the documentation, and the patches in Bifrost's Archipelago fork.
+Most of Bifrost was written by AI. This page answers the questions the
+Archipelago community asks of every implementation.
 
-A human maintainer directed the work. They decided what to build and how it
-should behave, made the design and security decisions, and reviewed and tested
-the results. The code also went through automated and AI-assisted reviews for
-bugs and security issues, and those findings were fixed.
+- **Was AI used?** Yes, extensively.
+- **Tools:** Anthropic's Claude, through Claude Code.
+- **What for:** writing most of the code (the Rust server, the Python helpers,
+  the page scripts), the tests, the documentation, and the two small
+  MultiServer patches in Bifrost's Archipelago fork. Since late October 2026
+  (pull request #5), a separate Claude session also reviews each change for
+  bugs and security problems before it's merged; the first month's code
+  went in without that per-change review.
+- **How much:** most of the code and docs were written by Claude, not by
+  hand. The maintainer decides what to build and how it should behave, makes
+  the design and security decisions (what's sandboxed, what needs approval,
+  who can do what), and directs each change.
+- **Human review:** the maintainer follows every pull request, looking
+  through what changed and what the AI reviewers caught. They haven't
+  reviewed the code line by line. Every finding gets an answer, fixed or
+  explained, before a change is merged. The maintainer also tests changes by
+  using them, including in a live season with their community, reports
+  problems back to be fixed, and approves every release. Automated tests
+  (unit, end-to-end and browser suites) run on every code change.
+
+Bifrost is a server tool, not an Archipelago world, and it doesn't ship any
+AI-written apworlds. It does bundle one apworld, Universal Tracker, unmodified
+from its authors' release, which drives the in-logic lists on game pages. Every
+uploaded apworld runs in a sandbox.
 
 What that means for you:
 
