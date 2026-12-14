@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The AI disclaimer answers the Archipelago community's disclosure questions:
+  which tools, what for, how much, and how much human review (every pull
+  request and its AI review followed, no line-by-line code review).
 - Rows that list details as "a · b · c" (a season's signups, uploads,
   installed apworlds and player files; backups, Archipelago releases, and the
   common games and their files) wrap only between details, and a wrapped line
