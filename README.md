@@ -83,7 +83,9 @@ Docker works too, with different security flags; see
 [Installing](docs/USER_GUIDE.md#installing).
 
 Open the `/setup?token=…` link to create the first sysadmin. Then set the
-connect host under *Console → Settings* and create a season.
+connect host under *Console → Settings* and create a season. The
+[quickstart](docs/QUICKSTART.md) walks through these steps, and the ones
+players and moderators take.
 
 Each [release](https://github.com/vidarrio/bifrost/releases) also has a
 single native Linux executable. On Windows, either one runs under WSL2 (see

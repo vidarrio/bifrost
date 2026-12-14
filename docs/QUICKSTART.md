@@ -14,10 +14,11 @@ The short version: the steps each role takes, and nothing more. The
    **sign in** in the header instead.)
 2. **See what you can play.** **Games on this server**, from the home page,
    lists every game and its version.
-3. **Sign up.** **Sign up for a season** on the home page. Pick your game, then
-   upload your options YAML. Download the starting YAML offered there if you
-   don't have one. Your YAML is checked on the spot, and nothing is saved until
-   it passes and you submit.
+3. **Sign up.** **Sign up for a season** on the home page, and pick the season.
+   Pick your game, then upload your options YAML. Download the starting YAML
+   offered there if you don't have one. Its `name:` is your slot name: one
+   plain name of at most 16 characters. Your YAML is checked on the spot, and
+   nothing is saved until it passes and you submit.
 4. **Bring a friend (optional).** On your game's page, create an invite link
    so a partner can play the same slot with you.
 5. **Wait for generation.** When a moderator generates the season, your slot
@@ -37,12 +38,14 @@ More: [Players](USER_GUIDE.md#players) in the user guide.
 1. **Create a season.** **admin** in the header, then the form on the
    **Seasons** console. It starts as a draft.
 2. **Open signups.** On the season's admin page (**Overview**).
-3. **Approve uploads.** If players upload custom worlds, approve or reject
-   them on the **Signups & apworlds** tab. Signups for a world wait until it's
-   approved. The mail icon tells you when one is waiting.
-4. **Test it (optional).** **Test generation** on **Overview** rolls a seed
-   without going live. If it fails, the log below says why, and you can leave
-   players out to find the one that breaks it.
+3. **Approve uploads.** If your server has uploads wait for approval, approve
+   or reject a player's custom world on the **Signups & apworlds** tab.
+   Signups for it wait until then. The envelope in the header tells you when
+   one is waiting.
+4. **Test it (optional).** Open **Test generation** on **Overview** and press
+   **Run a test generation**: it rolls a seed without going live. If it fails,
+   the log below says why, and you can leave players out to find the one that
+   breaks it.
 5. **Generate.** **Generate the season** rolls the seed, gives everyone their
    slot, starts the server and closes signups.
 6. **When it's over, archive it.** On the **Archive** tab. It stays on the
@@ -61,12 +64,18 @@ More: [Moderators](USER_GUIDE.md#moderators) in the user guide.
    podman logs bifrost
    ```
 
-   Docker needs different security flags, and there's also a single-file
-   Linux build: see [Installing](USER_GUIDE.md#installing).
-2. **Put it behind HTTPS.** Use a reverse proxy in front of port 8080. Players'
+   With Docker, use `docker` and replace `--security-opt unmask=/proc/*` with
+   `--security-opt systempaths=unconfined --security-opt seccomp=unconfined`
+   (and `--security-opt apparmor=unconfined` on hosts with AppArmor). There's
+   also a single-file Linux build, and Windows runs either under WSL2: see
+   [Installing](USER_GUIDE.md#installing) and
+   [Running on Windows](USER_GUIDE.md#running-on-windows).
+2. **Put it behind HTTPS.** Use a reverse proxy in front of port 8080. If the
+   proxy is on the same machine, publish the web port as
+   `-p 127.0.0.1:8080:8080` so nothing reaches Bifrost around it. Players'
    Archipelago clients connect to the port range (38281–38300) directly.
-3. **Create the first sysadmin.** The log prints a one-time `/setup` link.
-   Open it.
+3. **Create the first sysadmin.** The log prints a one-time `/setup?token=…`
+   path. Open it on your HTTPS address (sign-in cookies only work over HTTPS).
 4. **Set the connect host.** **Console → Settings**: the address players'
    clients use. Season boards show it with each season's port.
 5. **Invite people.** **Console → Users & links**: a single-use invite per
