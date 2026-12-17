@@ -67,12 +67,14 @@ pub(crate) async fn api_notifications_read(
     Json(serde_json::json!({ "ok": true }))
 }
 
-pub(crate) async fn landing(State(st): State<AppState>, me: auth::Me) -> Html<String> {
+/// The home page's seasons and past seasons, as `viewer` may see them:
+/// (the season cards, the past seasons section).
+async fn home_sections(st: &AppState, me: &auth::Me) -> (String, String) {
     // Only what this viewer can see: a private season stays off the page.
     let mut seen = Vec::new();
     for season in st.db.seasons().await {
         let mods = st.db.season_mods(season.id).await;
-        if scope::can_view(&st, &season, &mods, &me).await {
+        if scope::can_view(st, &season, &mods, me).await {
             let manage = me.can(auth::Action::ManageSeason { mods: &mods });
             seen.push((season, manage));
         }
@@ -144,7 +146,30 @@ pub(crate) async fn landing(State(st): State<AppState>, me: auth::Me) -> Html<St
         .cloned()
         .map(|s| (s.id, s.name, s.archived_at.unwrap_or(s.created_at)))
         .collect();
-    let past_html = render::past_seasons_section(&past);
+    (
+        render::landing_seasons(&cards, sign_in),
+        render::past_seasons_section(&past),
+    )
+}
+
+/// The home page's seasons for the signed-in viewer. Under forward auth the
+/// home page itself never sees an identity (it isn't behind the proxy's
+/// sign-in), so it lists only open seasons and then loads these from here,
+/// where the proxy has signed the request in.
+pub(crate) async fn api_home(State(st): State<AppState>, me: auth::Me) -> Json<serde_json::Value> {
+    let (seasons, past) = home_sections(&st, &me).await;
+    Json(serde_json::json!({ "seasons": seasons, "past": past }))
+}
+
+pub(crate) async fn landing(State(st): State<AppState>, me: auth::Me) -> Html<String> {
+    let (seasons_html, past_html) = home_sections(&st, &me).await;
+    // Under forward auth the page has no identity: its script asks /api/home.
+    let refresh = if st.auth.mode == auth::AuthMode::ForwardAuth {
+        r#"<script>bifHomeSeasons()</script>"#
+    } else {
+        ""
+    };
+
     // Everything operator-specific comes from the instance settings.
     let inst = st.db.instance().await;
     Html(
@@ -152,8 +177,9 @@ pub(crate) async fn landing(State(st): State<AppState>, me: auth::Me) -> Html<St
             // Constant first, so no data inserted below can be read as it.
             .replace("/*THEMECSS*/", render::THEME_CSS)
             .replace("<!--IDENTITYJS-->", render::IDENTITY_JS)
-            .replace("<!--SEASONS-->", &render::landing_seasons(&cards, sign_in))
+            .replace("<!--SEASONS-->", &seasons_html)
             .replace("<!--PASTSEASONS-->", &past_html)
+            .replace("<!--HOMESEASONS-->", refresh)
             .replace("<!--HOMEPILL-->", &render::home_pill(&inst))
             .replace(
                 "<!--TAG-->",

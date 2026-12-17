@@ -135,9 +135,24 @@
   </div>
 
   <h2 class="sec seasonhdr"><span>Seasons</span><a class="signup-link" href="/signups">Sign up for a season →</a></h2>
-  <div class="grid roster"><!--SEASONS--></div>
+  <div class="grid roster" id="homeseasons"><!--SEASONS--></div>
 
-  <!--PASTSEASONS-->
+  <div id="homepast"><!--PASTSEASONS--></div>
+  <script>
+  // Under forward auth this page never sees who you are (the proxy doesn't
+  // sign it in), so it lists only open seasons. /api/home is signed in: it
+  // lists the seasons you're in, private ones too. Not signed in, it's
+  // refused, and the open seasons stay.
+  function bifHomeSeasons(){
+   fetch('/api/home',{credentials:'same-origin',headers:{'Accept':'application/json'}})
+    .then(function(r){return r.ok?r.json():null})
+    .then(function(j){if(!j||typeof j.seasons!=='string'||typeof j.past!=='string')return;
+     document.getElementById('homeseasons').innerHTML=j.seasons;
+     document.getElementById('homepast').innerHTML=j.past;})
+    .catch(function(){});
+  }
+  </script>
+  <!--HOMESEASONS-->
 
   <div class="cols">
     <div>

@@ -31,6 +31,7 @@ try:
     page = root.get(srv.base + "/").text
     check("the home page shows the site address", "bifrost.example.org · archipelago" in page and "ap.example.org" not in page)
     check("…saved without its scheme", 'name="site_address" value="bifrost.example.org"' in get(root, "/admin/settings").text)
+    check("with built-in sign-in the home page knows who you are, so it doesn't ask /api/home", "<script>bifHomeSeasons()</script>" not in page)
     check("the home page's footer links the source on GitHub, labelled for screen readers",
           re.search(r'<footer>.*<a class="src" href="https://github\.com/vidarrio/bifrost" title="Bifrost on GitHub" aria-label="Bifrost on GitHub" target="_blank" rel="noopener"><svg', page, re.S))
     post(root, "/admin/settings", data=dict(domain="ap.example.org", site_address="", home_url="", discords=""))

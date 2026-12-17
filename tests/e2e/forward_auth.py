@@ -10,7 +10,7 @@ ENV = {
     "BIFROST_TRUSTED_PROXIES": "127.0.0.1/32",
     "BIFROST_FWD_ROLE_GROUPS": "sysadmin=adm,user=players",
 }
-SECRET, OPEN = "abcdefghjkmnpqrs", "bcdefghjkmnpqrst"
+SECRET, OPEN, HIDDEN = "abcdefghjkmnpqrs", "bcdefghjkmnpqrst", "cdefghjkmnpqrstv"
 ADMIN = {"x-auth-request-user": "alice", "x-auth-request-groups": "adm"}
 
 
@@ -43,6 +43,53 @@ try:
         r = requests.get(srv.base + bare, headers=ADMIN, allow_redirects=False, timeout=10)
         check(f"{bare} only redirects, whoever's asking", r.status_code == 303 and r.headers["location"].endswith("/board"), r.status_code)
     check("the home page doesn't believe headers", "Secret" not in requests.get(srv.base + "/", headers=ADMIN, timeout=10).text)
+
+    # The home page loads the seasons you're in from /api/home, where the
+    # proxy has signed you in, private ones too.
+    CAROL = {"x-auth-request-user": "carol", "x-auth-request-groups": "players"}
+    DAVE = {"x-auth-request-user": "dave", "x-auth-request-groups": "players"}
+    for who in (CAROL, DAVE):
+        requests.get(srv.base + "/api/me", headers=who, timeout=10)
+    with srv.db() as db:
+        carol = db.execute("SELECT id FROM account WHERE username = 'carol'").fetchone()[0]
+        db.execute("INSERT INTO season (id, name, state, created_at, private_live) VALUES (?, 'Hidden', 'live', 0, 1)", (HIDDEN,))
+        db.execute("INSERT INTO submission (id, season_id, account_id, slot_name, game, yaml_file, created_at) VALUES "
+                   "('dfghjkmnpqrstvwx', ?, ?, 'Caz', 'ChecksFinder', 'x.yaml', 0)", (HIDDEN, carol))
+    home = requests.get(srv.base + "/", headers=CAROL, timeout=10).text
+    check("the home page lists no private season, and asks /api/home for them",
+          "Hidden" not in home and "<script>bifHomeSeasons()</script>" in home and 'id="homeseasons"' in home and 'id="homepast"' in home)
+    api = lambda who=None: requests.get(srv.base + "/api/home", headers=who or {}, allow_redirects=False, timeout=10)
+    r = api(CAROL)
+    check("/api/home lists a private season to its player", r.status_code == 200 and f'/s/{HIDDEN}/board' in r.json()["seasons"], r.text[:400])
+    check("…but not to someone outside it", "Hidden" not in api(DAVE).json()["seasons"])
+    check("…nor without a sign-in", api().status_code == 401, api().status_code)
+    j = api(ADMIN).json()
+    check("…and a sysadmin's past seasons include a private one", "Secret" in j["past"] and "Open" in j["past"], j["past"][:400])
+    # In a browser behind the proxy (every request carries its headers), the
+    # page swaps the cards in.
+    import web
+    with web.browser() as b:
+        ctx = b.new_context(extra_http_headers=CAROL)
+        pg = ctx.new_page()
+        pg.goto(srv.base + "/")
+        card = pg.locator("#homeseasons a", has_text="Hidden")
+        try:
+            card.first.wait_for(timeout=10000)
+        except web.TimeoutError:
+            pass
+        check("in the browser, the home page shows the private season the player is in",
+              card.count() >= 1 and ("You play" in (t := pg.locator("#homeseasons").inner_text()) or "You're in" in t), pg.locator("#homeseasons").inner_html()[:400])
+        ctx.close()
+        # Signed out (no headers): /api/home is refused, and the page keeps
+        # what it had.
+        ctx = b.new_context()
+        pg = ctx.new_page()
+        with pg.expect_response(lambda r: r.url.endswith("/api/home")) as resp:
+            pg.goto(srv.base + "/")
+        pg.wait_for_timeout(300)
+        check("signed out, the request is refused and the page keeps only open seasons",
+              resp.value.status == 401 and "Hidden" not in pg.locator("#homeseasons").inner_text(), resp.value.status)
+        ctx.close()
     srv.stop()
 
     srv = server({"BIFROST_FWD_SEASON_PAGES": "1"}).start()

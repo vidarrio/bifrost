@@ -128,11 +128,11 @@ jobs:
       - uses: ./.github/actions/host
         with:
           packages: bubblewrap
-      # Headless Chromium, for the shard that runs the browser suite.
-      - name: Browser suite in this shard
+      # Headless Chromium, for a shard that runs a suite which drives one.
+      - name: Browser suites in this shard
         id: browser
         run: |
-          if tests/e2e/run.sh suites ${{ matrix.shard }} | grep -qx browser; then
+          if tests/e2e/run.sh suites ${{ matrix.shard }} | grep -qxF -f <(tests/e2e/run.sh browser-suites); then
             echo "needed=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Restore Chromium
