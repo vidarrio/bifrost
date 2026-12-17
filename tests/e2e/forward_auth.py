@@ -73,9 +73,22 @@ try:
         pg = ctx.new_page()
         pg.goto(srv.base + "/")
         card = pg.locator("#homeseasons a", has_text="Hidden")
-        card.first.wait_for(timeout=10000)
+        try:
+            card.first.wait_for(timeout=10000)
+        except web.TimeoutError:
+            pass
         check("in the browser, the home page shows the private season the player is in",
               card.count() >= 1 and ("You play" in (t := pg.locator("#homeseasons").inner_text()) or "You're in" in t), pg.locator("#homeseasons").inner_html()[:400])
+        ctx.close()
+        # Signed out (no headers): /api/home is refused, and the page keeps
+        # what it had.
+        ctx = b.new_context()
+        pg = ctx.new_page()
+        with pg.expect_response(lambda r: r.url.endswith("/api/home")) as resp:
+            pg.goto(srv.base + "/")
+        pg.wait_for_timeout(300)
+        check("signed out, the request is refused and the page keeps only open seasons",
+              resp.value.status == 401 and "Hidden" not in pg.locator("#homeseasons").inner_text(), resp.value.status)
         ctx.close()
     srv.stop()
 

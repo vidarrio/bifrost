@@ -7,7 +7,7 @@
 # `list` prints every suite CI runs, one per line; `shards` prints the shard
 # numbers as a JSON array (CI builds its matrix from it); `suites <n>` prints
 # shard n's suites, one per line.
-#   tests/e2e/run.sh [native|shard <n>|suites <n>|packaging|list|shards|<suite>...]
+#   tests/e2e/run.sh [native|shard <n>|suites <n>|packaging|list|shards|browser-suites|<suite>...]
 set -u
 cd "$(dirname "$0")"
 # The native suites, in CI's parallel shards (balanced by run time, about two
@@ -19,6 +19,9 @@ shard3="catalog supervisor season_import common"
 # The demo seeds its seasons by playing them, which takes several minutes.
 shard4="demo"
 shards="1 2 3 4"
+# The suites that drive a headless Chromium (Playwright): CI installs it for a
+# shard that runs any of them.
+browser_suites="browser forward_auth"
 native=""
 for n in $shards; do eval "native=\"\${native:+\$native }\$shard$n\""; done
 case "${1:-native}" in
@@ -32,6 +35,7 @@ case "${1:-native}" in
         eval "suites=\$shard$n"
         [ "$1" = suites ] && { printf '%s\n' $suites; exit 0; } ;;
     shards) echo "[$(echo $shards | sed 's/ /, /g')]"; exit 0 ;;
+    browser-suites) printf '%s\n' $browser_suites; exit 0 ;;
     packaging) suites="container bundle" ;;
     list) printf '%s\n' $native container bundle; exit 0 ;;
     *) suites="$*" ;;

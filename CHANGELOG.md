@@ -26,10 +26,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Under single sign-on (forward auth), the home page now lists the private
-  seasons you're in, such as a season after generation. It loads them through
-  `/api`, which the proxy signs in; before, it showed only seasons open to
-  anyone.
+- Under single sign-on (forward auth), the home page now lists the seasons a
+  signed-in user can see: private ones they're in (such as a season after
+  generation) and seasons taking signups. It loads them through `/api`, which
+  the proxy signs in; before, it showed only seasons open to anyone.
 
 ## [0.6.4] - 2026-12-12
 
