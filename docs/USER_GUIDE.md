@@ -1039,8 +1039,10 @@ anyone could claim to be anyone there. Without it, nobody can read a private
 season's pages, or any season's before generation, sysadmins included, and since
 new seasons are private that means every new season once it's generated. Open
 seasons' pages work without it, as long as the proxy lets those paths through. The
-home page never sees an identity under forward auth, so it lists only seasons open
-to anyone.
+home page itself sees no identity under forward auth, so it first lists only
+seasons open to anyone, then loads the seasons the signed-in user can see,
+private ones included, from `/api/home`, which the proxy covers like the rest of
+`/api`.
 
 The proxy must run forward-auth on every signed-in path. That includes the
 season-scoped forms under `/s/<id>/`, not only the plain prefixes. Otherwise a

@@ -24,6 +24,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   common games and their files) wrap only between details, and a wrapped line
   doesn't start with a "·". A detail longer than a line wraps within itself.
 
+### Fixed
+
+- Under single sign-on (forward auth), the home page now lists the private
+  seasons you're in, such as a season after generation. It loads them through
+  `/api`, which the proxy signs in; before, it showed only seasons open to
+  anyone.
+
 ## [0.6.4] - 2026-12-12
 
 **Upgrading:** an Archipelago release installed from Settings → Archipelago
