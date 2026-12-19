@@ -514,6 +514,30 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn partners_are_listed_in_the_order_they_joined() {
+        let (db, _dir) = db("order").await;
+        let s = db.create_season("S", None, 0).await.unwrap();
+        let (host, zed, amy) = (
+            account(&db, "host").await,
+            account(&db, "zed").await,
+            account(&db, "amy").await,
+        );
+        let id = db
+            .add_submission(s, host, "Host", "G", false, "/y", None, 0)
+            .await
+            .unwrap()
+            .unwrap();
+        let sub = db.submission(s, id).await.unwrap();
+        for t in ["t1", "t2"] {
+            db.add_seat_link(s, t, Some(id), None, host).await.unwrap();
+        }
+        db.join_signup(s, "t1", &sub, zed, "Zed").await.unwrap();
+        db.join_signup(s, "t2", &sub, amy, "Amy").await.unwrap();
+        assert_eq!(db.submissions(s).await.unwrap()[0].seat_names, "Zed, Amy");
+        assert_eq!(db.submission(s, id).await.unwrap().seat_names, "Zed, Amy");
+    }
+
+    #[tokio::test]
     async fn generation_seats_partners_and_a_live_link_mints_a_slot() {
         let (db, dir) = db("live").await;
         let s = db.create_season("S", None, 0).await.unwrap();

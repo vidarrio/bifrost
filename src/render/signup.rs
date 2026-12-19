@@ -106,7 +106,7 @@ pub fn signup_page(
     {
         b.push_str(&format!(
             r#"<div class="banner bad">{} needs attention: {} <a href="signup/game/{}">Open its page</a> to replace the YAML.</div>"#,
-            esc(&s.slot_name),
+            esc(&players_title(&s.slot_name, &s.seat_names)),
             esc(&sentence(s.held_err.as_deref().unwrap_or(""))),
             s.id
         ));

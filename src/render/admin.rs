@@ -526,7 +526,7 @@ pub fn admin_page(
                         format!(
                             r#"<a href="signup/game/{}">{}</a>"#,
                             s.id,
-                            esc(&s.slot_name)
+                            esc(&players_title(&s.slot_name, &s.seat_names))
                         ),
                         format!("by {}", esc(&s.username)),
                         format!(
