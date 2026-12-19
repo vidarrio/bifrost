@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.6] - 2026-12-19
+
 ### Added
 
 - A live season can be finished without archiving, for a test season and the
@@ -16,9 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- A co-op game's partners are named in its title along with its host
-  ("MissMandalyn & Vidarr") on a season's signup cards, the game's signup page
-  and the season admin's signup list, instead of a small "+ Vidarr" line.
+- A co-op game's partners are named in its title along with its host, in the
+  order they joined ("MissMandalyn & Vidarr"), instead of a small "+ Vidarr"
+  line: on a season's signup cards, the game's signup page and its "needs
+  attention" banner, and the season admin's signup lists, needs-attention rows
+  and test-generation choices.
 
 ## [0.6.5] - 2026-12-17
 
@@ -704,7 +708,8 @@ Upgrading from 0.1.x:
   a given version), checked against the release's checksums. Going back means
   restoring the pre-upgrade backup and the previous file, which it keeps.
 
-[Unreleased]: https://github.com/vidarrio/bifrost/compare/v0.6.5...HEAD
+[Unreleased]: https://github.com/vidarrio/bifrost/compare/v0.6.6...HEAD
+[0.6.6]: https://github.com/vidarrio/bifrost/compare/v0.6.5...v0.6.6
 [0.6.5]: https://github.com/vidarrio/bifrost/compare/v0.6.4...v0.6.5
 [0.6.4]: https://github.com/vidarrio/bifrost/compare/v0.6.3...v0.6.4
 [0.6.3]: https://github.com/vidarrio/bifrost/compare/v0.6.2...v0.6.3
