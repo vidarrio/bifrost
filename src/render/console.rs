@@ -114,7 +114,10 @@ pub fn seasons_page(
                 } else {
                     String::new()
                 };
-                format!(r#"<a href="/s/{0}/season">summary</a>{bundle}{admin}"#, s.id)
+                format!(
+                    r#"<a href="/s/{0}/season">summary</a>{bundle}{admin}"#,
+                    s.id
+                )
             } else if *can {
                 format!(
                     r#"<a href="/s/{0}/board">board</a> · <a href="/s/{0}/admin">admin</a>"#,
