@@ -18,9 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- A co-op game's partners are named in its title along with its host
-  ("MissMandalyn & Vidarr") on a season's signup cards, the game's signup page
-  and the season admin's signup list, instead of a small "+ Vidarr" line.
+- A co-op game's partners are named in its title along with its host, in the
+  order they joined ("MissMandalyn & Vidarr"), instead of a small "+ Vidarr"
+  line: on a season's signup cards, the game's signup page and its "needs
+  attention" banner, and the season admin's signup lists, needs-attention rows
+  and test-generation choices.
 
 ## [0.6.5] - 2026-12-17
 
