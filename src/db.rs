@@ -1122,13 +1122,17 @@ impl Db {
         sqlx::query_as::<_, SubmissionRow>(
             "SELECT s.id, s.account_id, a.username, s.slot_name, s.game, s.is_custom,
                     s.yaml_file, s.held_for, s.held_err, s.notes,
-                    COALESCE((SELECT group_concat(name, ', ') FROM (
-                        SELECT name FROM seat WHERE submission_id = s.id
-                        UNION
-                        SELECT b.name FROM slot b
-                        JOIN slot h ON h.season_id = b.season_id AND h.ap_slot = b.ap_slot
-                        WHERE h.season_id = s.season_id AND h.name = s.slot_name AND b.name <> s.slot_name
-                          AND (SELECT state FROM season WHERE id = s.season_id) NOT IN ('draft', 'signup')
+                    COALESCE((SELECT group_concat(name, ', ' ORDER BY k) FROM (
+                        -- Partners in the order they joined (their seats), then any
+                        -- other slot on the host's AP slot; each name once.
+                        SELECT name, MIN(k) AS k FROM (
+                            SELECT name, rowid AS k FROM seat WHERE submission_id = s.id
+                            UNION ALL
+                            SELECT b.name, 1000000000 + b.rowid FROM slot b
+                            JOIN slot h ON h.season_id = b.season_id AND h.ap_slot = b.ap_slot
+                            WHERE h.season_id = s.season_id AND h.name = s.slot_name AND b.name <> s.slot_name
+                              AND (SELECT state FROM season WHERE id = s.season_id) NOT IN ('draft', 'signup')
+                        ) GROUP BY name
                     )), '') AS seat_names
              FROM submission s JOIN account a ON a.id = s.account_id
              WHERE s.season_id = ? ORDER BY s.rowid",
@@ -1143,13 +1147,17 @@ impl Db {
         sqlx::query_as::<_, SubmissionRow>(
             "SELECT s.id, s.account_id, a.username, s.slot_name, s.game, s.is_custom,
                     s.yaml_file, s.held_for, s.held_err, s.notes,
-                    COALESCE((SELECT group_concat(name, ', ') FROM (
-                        SELECT name FROM seat WHERE submission_id = s.id
-                        UNION
-                        SELECT b.name FROM slot b
-                        JOIN slot h ON h.season_id = b.season_id AND h.ap_slot = b.ap_slot
-                        WHERE h.season_id = s.season_id AND h.name = s.slot_name AND b.name <> s.slot_name
-                          AND (SELECT state FROM season WHERE id = s.season_id) NOT IN ('draft', 'signup')
+                    COALESCE((SELECT group_concat(name, ', ' ORDER BY k) FROM (
+                        -- Partners in the order they joined (their seats), then any
+                        -- other slot on the host's AP slot; each name once.
+                        SELECT name, MIN(k) AS k FROM (
+                            SELECT name, rowid AS k FROM seat WHERE submission_id = s.id
+                            UNION ALL
+                            SELECT b.name, 1000000000 + b.rowid FROM slot b
+                            JOIN slot h ON h.season_id = b.season_id AND h.ap_slot = b.ap_slot
+                            WHERE h.season_id = s.season_id AND h.name = s.slot_name AND b.name <> s.slot_name
+                              AND (SELECT state FROM season WHERE id = s.season_id) NOT IN ('draft', 'signup')
+                        ) GROUP BY name
                     )), '') AS seat_names
              FROM submission s JOIN account a ON a.id = s.account_id
              WHERE s.id = ? AND s.season_id = ?",

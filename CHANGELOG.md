@@ -14,6 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   deletes the season in one step, after its name is typed to confirm. Before,
   that took cancelling generation, then deleting.
 
+### Changed
+
+- A co-op game's partners are named in its title along with its host
+  ("MissMandalyn & Vidarr") on a season's signup cards, the game's signup page
+  and the season admin's signup list, instead of a small "+ Vidarr" line.
+
 ## [0.6.5] - 2026-12-17
 
 ### Added

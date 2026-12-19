@@ -70,6 +70,16 @@ pub(crate) fn dots(plain: &[String], muted: &[String]) -> String {
     out
 }
 
+/// A game's players as its title, the host's slot and then each co-op
+/// partner's seat: "Ann & Bob & Cat". `seat_names` is the ", "-joined list a
+/// signup carries (a seat name can't hold a comma). Not escaped.
+pub(crate) fn players_title(slot: &str, seat_names: &str) -> String {
+    std::iter::once(slot)
+        .chain(seat_names.split(", ").filter(|n| !n.is_empty()))
+        .collect::<Vec<_>>()
+        .join(" & ")
+}
+
 /// HTML-escape text for an element or a quoted attribute value.
 fn esc(s: &str) -> String {
     s.replace('&', "&amp;")
@@ -792,6 +802,16 @@ pub fn with_base(head: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_games_title_names_every_player() {
+        assert_eq!(players_title("MissMandalyn", ""), "MissMandalyn");
+        assert_eq!(
+            players_title("MissMandalyn", "Vidarr"),
+            "MissMandalyn & Vidarr"
+        );
+        assert_eq!(players_title("Ann", "Bob, Cat"), "Ann & Bob & Cat");
+    }
 
     #[test]
     fn script_json_cannot_end_the_script() {
