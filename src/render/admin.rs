@@ -23,11 +23,6 @@ pub(super) fn roster(subs: &[SubmissionRow], me: &str, is_admin: bool) -> String
             (Some(w), None) => format!(r#"<div class="meta">held, waiting for {}</div>"#, esc(w)),
             _ => String::new(),
         };
-        let seats = if s.seat_names.is_empty() {
-            String::new()
-        } else {
-            format!(r#"<div class="meta">+ {}</div>"#, esc(&s.seat_names))
-        };
         let notes = if s.notes.is_empty() {
             String::new()
         } else {
@@ -35,9 +30,10 @@ pub(super) fn roster(subs: &[SubmissionRow], me: &str, is_admin: bool) -> String
         };
         b.push_str(&format!(
             r#"<div class="slot idle stretch"><div class="game"><a class="cover" href="signup/game/{}">{}</a></div>
-<div class="meta">{} · by {}</div>{held}{seats}{notes}</div>"#,
+<div class="meta">{} · by {}</div>{held}{notes}</div>"#,
             s.id,
-            esc(&s.slot_name),
+            // Co-op partners are players of the game, as much as its host.
+            esc(&players_title(&s.slot_name, &s.seat_names)),
             esc(&s.game),
             esc(&s.username),
         ));
@@ -72,7 +68,7 @@ fn test_generation_form(subs: &[SubmissionRow]) -> String {
         boxes.push_str(&format!(
             r#"<label class="chk"><input type="checkbox" name="exclude" value="{}"> <span>{} <span class="statline">· {} · {}</span>{held}</span></label>"#,
             s.id,
-            esc(&s.slot_name),
+            esc(&players_title(&s.slot_name, &s.seat_names)),
             esc(&s.game),
             esc(&s.username),
         ));
@@ -530,7 +526,7 @@ pub fn admin_page(
                         format!(
                             r#"<a href="signup/game/{}">{}</a>"#,
                             s.id,
-                            esc(&s.slot_name)
+                            esc(&players_title(&s.slot_name, &s.seat_names))
                         ),
                         format!("by {}", esc(&s.username)),
                         format!(
@@ -569,7 +565,7 @@ pub fn admin_page(
                 r#"<div class="hintrow">{}{}</div>"#,
                 dots(
                     &[
-                        esc(&s.slot_name),
+                        esc(&players_title(&s.slot_name, &s.seat_names)),
                         esc(&s.game),
                         format!("by {}", esc(&s.username)),
                         held,
@@ -984,8 +980,18 @@ pub fn admin_page(
     if let Some(name) = archived {
         b.push_str(r#"<h2>Archive this season</h2>"#);
         b.push_str(&format!(
-            r#"<div class="statline">✓ Archived as <b>{}</b>. <a href="season">View the summary</a></div>"#,
+            r#"<div class="statline">✓ Archived as <b>{}</b>. <a href="season">View the summary</a>{}</div>"#,
             esc(name),
+            if season
+                .seed
+                .as_deref()
+                .and_then(crate::archive::bundle_path)
+                .is_some()
+            {
+                r#" · <a href="admin/bundle">download its bundle</a>"#
+            } else {
+                ""
+            },
         ));
     } else if season.state().is_live() {
         b.push_str(r#"<h2>Archive this season</h2>"#);
@@ -1014,6 +1020,21 @@ pub fn admin_page(
             ));
         }
         crate::db::State::Live => {
+            // Finishing without archiving: a test season, say.
+            b.push_str(&format!(
+                r#"<h2>Or finish without archiving</h2><p class="warnnote">For a season that shouldn't be kept, such as a test: stops its server and deletes the season and everything in it (signups, seed, save, logs). It doesn't appear under Past seasons.{} Type its name to confirm.</p>"#,
+                if crate::config::get().ap_managed {
+                    ""
+                } else {
+                    " Bifrost can't stop an external Archipelago server: stop that server yourself."
+                }
+            ));
+            b.push_str(&typed(
+                "admin/season/delete",
+                "Delete without archiving",
+                &season.name,
+                "Delete this season without archiving it? Its server stops, and everything in it is lost. This cannot be undone.",
+            ));
             b.push_str(r#"<h2>Cancel generation</h2><p class="warnnote">Stops the server and goes back to signups, as if the season had never been generated. All game progress is lost, along with its seed, save and logs, and anyone who joined after generation needs a new invite link. Signups, YAMLs, notes, apworlds and partners from before generation stay. Type its name to confirm.</p>"#);
             b.push_str(&typed(
                 "admin/cancel",

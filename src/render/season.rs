@@ -15,14 +15,17 @@ pub fn season_page(
     pages: i64,
     rpp: i64,
     f: &LogFilter,
+    admin: Option<&str>,
 ) -> Html<String> {
     let mut out = page_head(None);
     out.push_str(&format!(
-        r#"<h1>{}</h1><div class="crumb"><a href="/">← Bifrost</a> · {} player{} · finalized {}</div>"#,
+        r#"<h1>{}</h1><div class="crumb"><a href="/">← Bifrost</a> · {} player{} · finalized {}{}</div>"#,
         esc(&s.name),
         s.player_count,
         if s.player_count == 1 { "" } else { "s" },
         fmt_date(s.finalized_at),
+        // Its admin page, for those who run the season.
+        admin.map_or(String::new(), |h| format!(r#" · <a href="{}">admin</a>"#, esc(h))),
     ));
 
     // Standings, the minesweeper leaderboards and the activity log each get a

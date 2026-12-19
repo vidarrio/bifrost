@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The Seasons console now links an archived season's admin page (where a
+  sysadmin deletes it), next to its summary and bundle, and so does the
+  season's summary page, for those who run it. The archived admin page links
+  the bundle to download before deleting.
+
+## [0.6.6] - 2026-12-19
+
+### Added
+
+- A live season can be finished without archiving, for a test season and the
+  like: **Or finish without archiving** on its Archive tab stops the server and
+  deletes the season in one step, after its name is typed to confirm. Before,
+  that took cancelling generation, then deleting.
+
+### Changed
+
+- A co-op game's partners are named in its title along with its host, in the
+  order they joined ("MissMandalyn & Vidarr"), instead of a small "+ Vidarr"
+  line: on a season's signup cards, the game's signup page and its "needs
+  attention" banner, and the season admin's signup lists, needs-attention rows
+  and test-generation choices.
+
+## [0.6.5] - 2026-12-17
+
 ### Added
 
 - A short quickstart (`docs/QUICKSTART.md`): the few steps players,
@@ -23,6 +49,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   installed apworlds and player files; backups, Archipelago releases, and the
   common games and their files) wrap only between details, and a wrapped line
   doesn't start with a "·". A detail longer than a line wraps within itself.
+
+### Fixed
+
+- Under single sign-on (forward auth), the home page now lists the seasons a
+  signed-in user can see: private ones they're in (such as a season after
+  generation) and seasons taking signups. It loads them through `/api`, which
+  the proxy signs in; before, it showed only seasons open to anyone.
 
 ## [0.6.4] - 2026-12-12
 
@@ -682,7 +715,9 @@ Upgrading from 0.1.x:
   a given version), checked against the release's checksums. Going back means
   restoring the pre-upgrade backup and the previous file, which it keeps.
 
-[Unreleased]: https://github.com/vidarrio/bifrost/compare/v0.6.4...HEAD
+[Unreleased]: https://github.com/vidarrio/bifrost/compare/v0.6.6...HEAD
+[0.6.6]: https://github.com/vidarrio/bifrost/compare/v0.6.5...v0.6.6
+[0.6.5]: https://github.com/vidarrio/bifrost/compare/v0.6.4...v0.6.5
 [0.6.4]: https://github.com/vidarrio/bifrost/compare/v0.6.3...v0.6.4
 [0.6.3]: https://github.com/vidarrio/bifrost/compare/v0.6.2...v0.6.3
 [0.6.2]: https://github.com/vidarrio/bifrost/compare/v0.6.1...v0.6.2

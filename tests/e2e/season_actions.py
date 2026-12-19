@@ -1,6 +1,7 @@
 """What a moderator can do to a season at each stage: delete it before
-generation, cancel a live one back to signups, delete an archived one (sysadmins
-only), and nothing that wipes part of a running season."""
+generation, cancel a live one back to signups, finish a live one by archiving it
+or by deleting it without archiving, delete an archived one (sysadmins only),
+and nothing that wipes part of a running season."""
 import io
 import json
 import os
@@ -124,8 +125,10 @@ try:
     for what in ("players", "save", "world", "reset"):
         post(mod, f"/s/{sid}/admin/clear", data=dict(what=what))
     check("the old wipes do nothing", "Ann" in get(mod, f"/s/{sid}/claim").text and "Generated seed" in get(mod, f"/s/{sid}/admin").text)
-    r = post(mod, f"/s/{sid}/admin/season/delete", data=dict(name="Live one"))
-    check("a live season can't be deleted", "Cancel generation" in r.text and os.path.isdir(dirs(sid)), r.text[-200:])
+    r = post(mod, f"/s/{sid}/admin/season/delete", data=dict(name="wrong"))
+    check("deleting a live season needs its name", "type the season" in r.text and first_game(mod, sid) == game and os.path.isdir(dirs(sid)), r.text[-200:])
+    check("its Archive tab offers both ways to finish it",
+          all(x in get(mod, f"/s/{sid}/admin").text for x in ("admin/archive-season", "Or finish without archiving", ">Delete without archiving<")))
     r = post(mod, f"/s/{sid}/admin/cancel", data=dict(name="wrong"))
     check("cancelling needs the season's name", "type the season" in r.text and first_game(mod, sid) == game, r.text[-200:])
     post(ann, f"/s/{sid}/admin/cancel", data=dict(name="Live one"))
@@ -169,14 +172,38 @@ try:
     post(mod, f"/s/{sid}/admin/season/delete", data=dict(name="Live one"))
     check("…and can't", os.path.isdir(dirs(sid)))
     check("a sysadmin is", "Delete this season" in get(root, f"/s/{sid}/admin").text)
+    check("…from its admin page, linked from the Seasons console", f'href="/s/{sid}/admin">admin</a>' in get(root, "/admin/seasons").text)
+    check("…which links it for its moderator too", f'href="/s/{sid}/admin">admin</a>' in get(mod, "/admin/seasons").text)
+    check("…as does its summary, for those who run it, but not for a player",
+          f'href="/s/{sid}/admin">admin</a>' in get(mod, f"/s/{sid}/season").text
+          and f'/s/{sid}/admin"' not in get(ann, f"/s/{sid}/season").text)
     with srv.db() as db:
         seed = db.execute("SELECT seed FROM season WHERE id = ?", (sid,)).fetchone()[0]
     bundle = os.path.join(srv.data, "archives", f"{seed}.tar.gz")
     check("it has a bundle", os.path.isfile(bundle), bundle)
+    check("…which its admin page links, to download before deleting", 'href="admin/bundle">download its bundle</a>' in get(root, f"/s/{sid}/admin").text)
     post(root, f"/s/{sid}/admin/season/delete", data=dict(name="Live one"))
     check("a sysadmin deletes it", get(root, f"/s/{sid}/season").status_code == 404 and not os.path.exists(dirs(sid)))
     check("…and its bundle", not os.path.exists(bundle))
     check("…and it's gone from the home page", "Live one" not in get(root, "/").text)
+
+    # Finishing without archiving: a test season goes in one step, server and all.
+    tid = new_season(mod, "Test run")
+    post(mod, f"/s/{tid}/admin/signups", data=dict(open="1"))
+    post(ann, f"/s/{tid}/signup", files={"yaml": ("t.yaml", YAML % b"Tess")})
+    generate(mod, tid)
+    check("a test season goes live", wait_for(lambda: first_game(mod, tid) is not None, 60, 2))
+    with srv.db() as db:
+        port = db.execute("SELECT ap_port FROM season WHERE id = ?", (tid,)).fetchone()[0]
+    post(ann, f"/s/{tid}/admin/season/delete", data=dict(name="Test run"))
+    check("a player can't delete it", first_game(mod, tid) is not None)
+    r = post(mod, f"/s/{tid}/admin/season/delete", data=dict(name="Test run"))
+    check("its moderator deletes it without archiving", r.url.endswith("/admin/seasons") and get(mod, f"/s/{tid}/board").status_code == 404, (r.url, r.status_code))
+    check("…its files go", not os.path.exists(dirs(tid)))
+    check("…its server stops", wait_for(lambda: not ap_servers(srv), 30, 1), ap_servers(srv))
+    check("…its port is free again", wait_for(lambda: not __import__("socket").socket().connect_ex(("127.0.0.1", port)) == 0, 10, 1), port)
+    home = get(mod, "/").text
+    check("…and it's not under past seasons, nor anywhere on the home page", "Test run" not in home)
 
     # A YAML that passes its check but breaks generation (a world's own code
     # refusing it), as incompatible Don't Starve configs did: moderators see

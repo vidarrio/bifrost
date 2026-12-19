@@ -109,8 +109,10 @@ try:
     r = post(cat, link, data=dict(name="seventeen letters"))
     check("a seat name follows the rules", "1 to 16" in r.text, r.text[-300:])
     r = post(cat, link, data=dict(name="Cat"))
-    check("the partner joins", "Cat" in r.text and "<h1>Bo c</h1>" in r.text, r.text[-300:])
-    check("…shown on the card", "+ Cat" in get(root, f"/s/{sid}/signup").text)
+    # Raw pages (the helpers decode entities): the "&" must arrive escaped.
+    raw = lambda path: root.get(srv.base + path).text
+    check("the partner joins, a player of the game as much as its host", "Cat" in r.text and "<h1>Bo c &amp; Cat</h1>" in raw(url), raw(url)[-300:])
+    check("…named in the card's title", re.search(r'href="signup/game/[0-9a-z]+">Bo c &amp; Cat</a>', raw(f"/s/{sid}/signup")))
     r = post(dee, link, data=dict(name="Dee"))
     check("a link works once", "used or revoked" in r.text, r.text[-300:])
     post(cat, f"{url}/notes", data=dict(notes="Shared notes"))
@@ -239,6 +241,8 @@ try:
     # Once live: partners seated, nobody removed, and links still work.
     slots = get(root, f"/s/{sid}/claim").text
     check("a partner's seat is theirs after generation", re.search(r"Kitty</span><span><span class=\"by\">cat", slots), slots[-800:])
+    check("…and the game's title still names them, under their seat's name",
+          "<h1>Bo c &amp; Kitty</h1>" in raw(url) and re.search(r'>Bo c &amp; Kitty</a>', raw(f"/s/{sid}/signup")), raw(url)[-300:])
     post(bob, f"/s/{sid}/signup/delete", data=dict(id=game))
     post(root, f"/s/{sid}/admin/delete-player", data=dict(id=game))
     r = post(root, f"/s/{sid}/admin/clear", data=dict(what="signups"))

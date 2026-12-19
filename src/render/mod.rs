@@ -70,6 +70,16 @@ pub(crate) fn dots(plain: &[String], muted: &[String]) -> String {
     out
 }
 
+/// A game's players as its title, the host's slot and then each co-op
+/// partner's seat: "Ann & Bob & Cat". `seat_names` is the ", "-joined list a
+/// signup carries (a seat name can't hold a comma). Not escaped.
+pub(crate) fn players_title(slot: &str, seat_names: &str) -> String {
+    std::iter::once(slot)
+        .chain(seat_names.split(", ").filter(|n| !n.is_empty()))
+        .collect::<Vec<_>>()
+        .join(" & ")
+}
+
 /// HTML-escape text for an element or a quoted attribute value.
 fn esc(s: &str) -> String {
     s.replace('&', "&amp;")
@@ -794,6 +804,16 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_games_title_names_every_player() {
+        assert_eq!(players_title("MissMandalyn", ""), "MissMandalyn");
+        assert_eq!(
+            players_title("MissMandalyn", "Vidarr"),
+            "MissMandalyn & Vidarr"
+        );
+        assert_eq!(players_title("Ann", "Bob, Cat"), "Ann & Bob & Cat");
+    }
+
+    #[test]
     fn script_json_cannot_end_the_script() {
         let names = vec![
             "</script><img src=x onerror=alert(1)>",
@@ -1019,7 +1039,7 @@ mod tests {
             participants: &[],
             qs: "",
         };
-        let html = season_page(&s, &[], 1, 1, 50, &f).0;
+        let html = season_page(&s, &[], 1, 1, 50, &f, None).0;
         assert!(
             !html.contains("<script>bad()") && !html.contains("x\" onmouseover"),
             "unescaped field"
@@ -1058,7 +1078,7 @@ mod tests {
                 ..Default::default()
             };
             let f = filter(if log { &names[..] } else { &[] });
-            season_page(&s, &[], 1, 1, 50, &f).0
+            season_page(&s, &[], 1, 1, 50, &f, None).0
         };
 
         let all = page(true, true);
