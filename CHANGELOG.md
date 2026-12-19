@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The Seasons console now links an archived season's admin page (where a
+  sysadmin deletes it), next to its summary and bundle, and so does the
+  season's summary page, for those who run it. The archived admin page links
+  the bundle to download before deleting.
+
 ## [0.6.6] - 2026-12-19
 
 ### Added

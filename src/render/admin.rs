@@ -980,8 +980,18 @@ pub fn admin_page(
     if let Some(name) = archived {
         b.push_str(r#"<h2>Archive this season</h2>"#);
         b.push_str(&format!(
-            r#"<div class="statline">✓ Archived as <b>{}</b>. <a href="season">View the summary</a></div>"#,
+            r#"<div class="statline">✓ Archived as <b>{}</b>. <a href="season">View the summary</a>{}</div>"#,
             esc(name),
+            if season
+                .seed
+                .as_deref()
+                .and_then(crate::archive::bundle_path)
+                .is_some()
+            {
+                r#" · <a href="admin/bundle">download its bundle</a>"#
+            } else {
+                ""
+            },
         ));
     } else if season.state().is_live() {
         b.push_str(r#"<h2>Archive this season</h2>"#);
