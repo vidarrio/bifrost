@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The Seasons console links an archived season's admin page again (where a
+  sysadmin deletes it), next to its summary and bundle.
+
 ## [0.6.6] - 2026-12-19
 
 ### Added

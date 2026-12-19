@@ -172,6 +172,7 @@ try:
     post(mod, f"/s/{sid}/admin/season/delete", data=dict(name="Live one"))
     check("…and can't", os.path.isdir(dirs(sid)))
     check("a sysadmin is", "Delete this season" in get(root, f"/s/{sid}/admin").text)
+    check("…from its admin page, linked from the Seasons console", f'href="/s/{sid}/admin">admin</a>' in get(root, "/admin/seasons").text)
     with srv.db() as db:
         seed = db.execute("SELECT seed FROM season WHERE id = ?", (sid,)).fetchone()[0]
     bundle = os.path.join(srv.data, "archives", f"{seed}.tar.gz")
