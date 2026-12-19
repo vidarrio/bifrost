@@ -371,11 +371,14 @@ The season console has six tabs:
     written for *Past seasons*, and the season's files are packed into a bundle. You
     can give it a final name as you archive it. The game must be connected (its
     board loaded) to archive.
+  - **Live: or finish without archiving.** For a season that shouldn't be kept,
+    such as a test: stops the server and deletes the season and everything in it,
+    in one step. It doesn't appear under *Past seasons*. With an external
+    Archipelago server, Bifrost can't stop it, so stop that server yourself.
   - **Live: cancel generation.** Stops the server and goes back to signups, as if the
     season had never been generated. All game progress is lost, and anyone who joined
     after generation needs a new invite link. Signups, YAMLs, notes, apworlds and
-    partners from before generation stay. A live season can't be deleted until it's
-    cancelled.
+    partners from before generation stay.
     With an external Archipelago server, Bifrost can't stop it, so stop that server
     yourself.
   - **Archived: delete this season.** Sysadmins only. Removes it, its summary and its

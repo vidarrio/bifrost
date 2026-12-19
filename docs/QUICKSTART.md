@@ -49,7 +49,8 @@ More: [Players](USER_GUIDE.md#players) in the user guide.
 5. **Generate.** **Generate the season** rolls the seed, gives everyone their
    slot, starts the server and closes signups.
 6. **When it's over, archive it.** On the **Archive** tab. It stays on the
-   home page under *Past seasons*.
+   home page under *Past seasons*. A test season you don't want to keep can be
+   deleted there instead, without archiving.
 
 More: [Moderators](USER_GUIDE.md#moderators) in the user guide.
 

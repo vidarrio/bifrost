@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A live season can be finished without archiving, for a test season and the
+  like: **Or finish without archiving** on its Archive tab stops the server and
+  deletes the season in one step, after its name is typed to confirm. Before,
+  that took cancelling generation, then deleting.
+
 ### Changed
 
 - A co-op game's partners are named in its title along with its host
