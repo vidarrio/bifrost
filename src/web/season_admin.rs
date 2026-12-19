@@ -1180,6 +1180,13 @@ pub(crate) async fn admin_delete_season(
     // On its own task: a client hanging up mustn't leave it half done.
     let who = me.username();
     let live = ctx.state().is_live();
+    // An archive or a cancel may have finished between reading the season and
+    // taking the claim: go by its state now.
+    if st.db.season(ctx.id).await.map(|r| r.state()) != Some(ctx.state()) {
+        claim.say("idle");
+        return render::notice("The season changed meanwhile: look again.", false, "admin")
+            .into_response();
+    }
     let done = tokio::spawn(async move {
         // A live season's server stops first, and comes back if the delete fails.
         if live {
@@ -1193,10 +1200,11 @@ pub(crate) async fn admin_delete_season(
         match deleted {
             Ok(true) => {}
             outcome => {
-                if let Err(e) = outcome {
+                if let Err(e) = &outcome {
                     tracing::warn!("deleting season {}: {e}", ctx.id);
                 }
-                if live {
+                // A database error changed nothing, so it's still live: bring it back.
+                if live && outcome.is_err() {
                     st.seasons.start_live(ctx.id).await;
                 }
                 claim.say("idle");

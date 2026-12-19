@@ -1,6 +1,7 @@
 """What a moderator can do to a season at each stage: delete it before
-generation, cancel a live one back to signups, delete an archived one (sysadmins
-only), and nothing that wipes part of a running season."""
+generation, cancel a live one back to signups, finish a live one by archiving it
+or by deleting it without archiving, delete an archived one (sysadmins only),
+and nothing that wipes part of a running season."""
 import io
 import json
 import os

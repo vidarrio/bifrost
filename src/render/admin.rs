@@ -1015,7 +1015,14 @@ pub fn admin_page(
         }
         crate::db::State::Live => {
             // Finishing without archiving: a test season, say.
-            b.push_str(r#"<h2>Or finish without archiving</h2><p class="warnnote">For a season that shouldn't be kept, such as a test: stops its server and deletes the season and everything in it (signups, seed, save, logs). It doesn't appear under Past seasons. Type its name to confirm.</p>"#);
+            b.push_str(&format!(
+                r#"<h2>Or finish without archiving</h2><p class="warnnote">For a season that shouldn't be kept, such as a test: stops its server and deletes the season and everything in it (signups, seed, save, logs). It doesn't appear under Past seasons.{} Type its name to confirm.</p>"#,
+                if crate::config::get().ap_managed {
+                    ""
+                } else {
+                    " Bifrost can't stop an external Archipelago server: stop that server yourself."
+                }
+            ));
             b.push_str(&typed(
                 "admin/season/delete",
                 "Delete without archiving",
