@@ -108,7 +108,8 @@ pub fn seasons_page(
                 } else {
                     String::new()
                 };
-                // Its admin page still matters: a sysadmin deletes it there.
+                // Its admin page still matters to those who run it: its
+                // console, and the delete a sysadmin finds there.
                 let admin = if *can {
                     format!(r#" · <a href="/s/{}/admin">admin</a>"#, s.id)
                 } else {

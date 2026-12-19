@@ -173,10 +173,15 @@ try:
     check("…and can't", os.path.isdir(dirs(sid)))
     check("a sysadmin is", "Delete this season" in get(root, f"/s/{sid}/admin").text)
     check("…from its admin page, linked from the Seasons console", f'href="/s/{sid}/admin">admin</a>' in get(root, "/admin/seasons").text)
+    check("…which links it for its moderator too", f'href="/s/{sid}/admin">admin</a>' in get(mod, "/admin/seasons").text)
+    check("…as does its summary, for those who run it, but not for a player",
+          f'href="/s/{sid}/admin">admin</a>' in get(mod, f"/s/{sid}/season").text
+          and f'/s/{sid}/admin"' not in get(ann, f"/s/{sid}/season").text)
     with srv.db() as db:
         seed = db.execute("SELECT seed FROM season WHERE id = ?", (sid,)).fetchone()[0]
     bundle = os.path.join(srv.data, "archives", f"{seed}.tar.gz")
     check("it has a bundle", os.path.isfile(bundle), bundle)
+    check("…which its admin page links, to download before deleting", 'href="admin/bundle">download its bundle</a>' in get(root, f"/s/{sid}/admin").text)
     post(root, f"/s/{sid}/admin/season/delete", data=dict(name="Live one"))
     check("a sysadmin deletes it", get(root, f"/s/{sid}/season").status_code == 404 and not os.path.exists(dirs(sid)))
     check("…and its bundle", not os.path.exists(bundle))
