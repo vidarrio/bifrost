@@ -416,7 +416,7 @@ pub fn signup_game_page(g: &SignupGame) -> Html<String> {
     b.push_str(&format!(
         r#"<h1>{}</h1><div class="crumb"><a href="signup">← season</a></div>
 <div class="meta">{} · by {}</div>"#,
-        esc(&s.slot_name),
+        esc(&players_title(&s.slot_name, &s.seat_names)),
         esc(&s.game),
         esc(&s.username),
     ));
@@ -430,12 +430,6 @@ pub fn signup_game_page(g: &SignupGame) -> Html<String> {
         b.push_str(&format!(
             r#"<p class="statline">The season is live: hints, trackers and files are on <a href="game/{}">the game's page</a>.</p>"#,
             s.id
-        ));
-    }
-    if !g.pre_gen && !s.seat_names.is_empty() {
-        b.push_str(&format!(
-            r#"<div class="meta">+ {}</div>"#,
-            esc(&s.seat_names)
         ));
     }
     for seat in g.seats.iter().filter(|_| g.pre_gen) {

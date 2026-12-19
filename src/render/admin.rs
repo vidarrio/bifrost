@@ -23,11 +23,6 @@ pub(super) fn roster(subs: &[SubmissionRow], me: &str, is_admin: bool) -> String
             (Some(w), None) => format!(r#"<div class="meta">held, waiting for {}</div>"#, esc(w)),
             _ => String::new(),
         };
-        let seats = if s.seat_names.is_empty() {
-            String::new()
-        } else {
-            format!(r#"<div class="meta">+ {}</div>"#, esc(&s.seat_names))
-        };
         let notes = if s.notes.is_empty() {
             String::new()
         } else {
@@ -35,9 +30,10 @@ pub(super) fn roster(subs: &[SubmissionRow], me: &str, is_admin: bool) -> String
         };
         b.push_str(&format!(
             r#"<div class="slot idle stretch"><div class="game"><a class="cover" href="signup/game/{}">{}</a></div>
-<div class="meta">{} · by {}</div>{held}{seats}{notes}</div>"#,
+<div class="meta">{} · by {}</div>{held}{notes}</div>"#,
             s.id,
-            esc(&s.slot_name),
+            // Co-op partners are players of the game, as much as its host.
+            esc(&players_title(&s.slot_name, &s.seat_names)),
             esc(&s.game),
             esc(&s.username),
         ));
@@ -72,7 +68,7 @@ fn test_generation_form(subs: &[SubmissionRow]) -> String {
         boxes.push_str(&format!(
             r#"<label class="chk"><input type="checkbox" name="exclude" value="{}"> <span>{} <span class="statline">· {} · {}</span>{held}</span></label>"#,
             s.id,
-            esc(&s.slot_name),
+            esc(&players_title(&s.slot_name, &s.seat_names)),
             esc(&s.game),
             esc(&s.username),
         ));
@@ -569,7 +565,7 @@ pub fn admin_page(
                 r#"<div class="hintrow">{}{}</div>"#,
                 dots(
                     &[
-                        esc(&s.slot_name),
+                        esc(&players_title(&s.slot_name, &s.seat_names)),
                         esc(&s.game),
                         format!("by {}", esc(&s.username)),
                         held,
