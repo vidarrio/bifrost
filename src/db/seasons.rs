@@ -685,6 +685,17 @@ impl Db {
         Ok(res.rows_affected() > 0)
     }
 
+    /// Delete a live season outright, for one that won't be archived (a test
+    /// season, say): it and everything of it go, as for a draft. Its server must
+    /// be stopped first. False if it isn't live.
+    pub async fn delete_live_season(&self, id: Id) -> Result<bool, sqlx::Error> {
+        let res = sqlx::query("DELETE FROM season WHERE id = ? AND state = 'live'")
+            .bind(id)
+            .execute(&self.pool)
+            .await?;
+        Ok(res.rows_affected() > 0)
+    }
+
     /// Take a live season back to signups: its seed, port, slots and everything
     /// played are gone, and its signups, notes and partners stay. All or nothing.
     /// False if it isn't live.
@@ -776,6 +787,24 @@ mod tests {
             "needs a sysadmin"
         );
         assert!(db.delete_season(t, true).await.unwrap());
+    }
+
+    #[tokio::test]
+    async fn a_live_season_can_be_deleted_without_archiving() {
+        let db = db().await;
+        let s = db.create_season("Test", None, 0).await.unwrap();
+        assert!(!db.delete_live_season(s).await.unwrap(), "not live");
+        db.transition(s, State::Generating, 1).await.unwrap();
+        db.seed_season(s, &[(1, "Ann".into(), "G".into())], &[])
+            .await
+            .unwrap();
+        db.transition(s, State::Live, 2).await.unwrap();
+        assert!(db.delete_live_season(s).await.unwrap());
+        assert!(db.season(s).await.is_none());
+        assert!(
+            db.slots(s).await.unwrap().is_empty(),
+            "its slots go with it"
+        );
     }
 
     #[test]

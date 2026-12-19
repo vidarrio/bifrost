@@ -1140,8 +1140,9 @@ pub(crate) async fn admin_cancel(
         .unwrap_or_else(|_| render::notice("Couldn't cancel it.", false, "admin").into_response())
 }
 
-/// Delete a season and everything of it. Its moderators can before generation;
-/// a finished season is history, so that's for sysadmins.
+/// Delete a season and everything of it. Its moderators can before generation,
+/// and while it's live (finishing it without archiving, a test season say); a
+/// finished season is history, so that's for sysadmins.
 pub(crate) async fn admin_delete_season(
     State(st): State<AppState>,
     ctx: scope::SeasonCtx,
@@ -1163,14 +1164,8 @@ pub(crate) async fn admin_delete_season(
             )
             .into_response();
         }
-        db::State::Live => {
-            return render::notice(
-                "A live season can't be deleted. Use Cancel generation first.",
-                false,
-                "admin",
-            )
-            .into_response();
-        }
+        // Finishing without archiving: a test season, say.
+        db::State::Live => {}
         db::State::Generating => {
             return render::notice("It's generating: wait for that to finish.", false, "admin")
                 .into_response();
@@ -1184,12 +1179,33 @@ pub(crate) async fn admin_delete_season(
     };
     // On its own task: a client hanging up mustn't leave it half done.
     let who = me.username();
+    let live = ctx.state().is_live();
+    // An archive or a cancel may have finished between reading the season and
+    // taking the claim: go by its state now.
+    if st.db.season(ctx.id).await.map(|r| r.state()) != Some(ctx.state()) {
+        claim.say("idle");
+        return render::notice("The season changed meanwhile: look again.", false, "admin")
+            .into_response();
+    }
     let done = tokio::spawn(async move {
-        match st.db.delete_season(ctx.id, sysadmin).await {
+        // A live season's server stops first, and comes back if the delete fails.
+        if live {
+            st.seasons.stop(ctx.id).await;
+        }
+        let deleted = if live {
+            st.db.delete_live_season(ctx.id).await
+        } else {
+            st.db.delete_season(ctx.id, sysadmin).await
+        };
+        match deleted {
             Ok(true) => {}
             outcome => {
-                if let Err(e) = outcome {
+                if let Err(e) = &outcome {
                     tracing::warn!("deleting season {}: {e}", ctx.id);
+                }
+                // A database error changed nothing, so it's still live: bring it back.
+                if live && outcome.is_err() {
+                    st.seasons.start_live(ctx.id).await;
                 }
                 claim.say("idle");
                 return render::notice("Couldn't delete it.", false, "admin").into_response();
