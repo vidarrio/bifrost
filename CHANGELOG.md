@@ -7,11 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
+### Security
 
 - The native bundle's Python is a newer build of Python 3.13.18
-  (python-build-standalone 20261215), with SQLite 3.55.0, xz 5.8.5, libffi
-  3.8.3 and pip 26.3.1.
+  (python-build-standalone 20261215). It brings xz 5.8.5 and libffi 3.8.3,
+  both with security fixes (in liblzma, and in libffi's closures and type
+  handling, which Python's `lzma` and `ctypes` use), and SQLite 3.55.0.
 
 ## [0.6.6] - 2026-12-19
 
