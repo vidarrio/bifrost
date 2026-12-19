@@ -194,6 +194,7 @@ pub(crate) async fn landing(State(st): State<AppState>, me: auth::Me) -> Html<St
 pub(crate) async fn season_view(
     State(st): State<AppState>,
     ctx: scope::SeasonCtx,
+    me: auth::Me,
     Query(q): Query<LogQuery>,
 ) -> Response {
     let Some(json) = st.db.season_summary(ctx.id).await else {
@@ -213,7 +214,9 @@ pub(crate) async fn season_view(
             let participants = st.db.activity_participants(ctx.id).await;
             let qs = filter_qs(&q);
             let lf = log_filter(&q, &participants, &qs);
-            render::season_page(&summary, &rows, page, pages, rpp, &lf).into_response()
+            let admin = ctx.can_manage(&me).then(|| ctx.url("/admin"));
+            render::season_page(&summary, &rows, page, pages, rpp, &lf, admin.as_deref())
+                .into_response()
         }
         Err(_) => {
             render::notice("That season's archive is unreadable.", false, "/").into_response()

@@ -1039,7 +1039,7 @@ mod tests {
             participants: &[],
             qs: "",
         };
-        let html = season_page(&s, &[], 1, 1, 50, &f).0;
+        let html = season_page(&s, &[], 1, 1, 50, &f, None).0;
         assert!(
             !html.contains("<script>bad()") && !html.contains("x\" onmouseover"),
             "unescaped field"
@@ -1078,7 +1078,7 @@ mod tests {
                 ..Default::default()
             };
             let f = filter(if log { &names[..] } else { &[] });
-            season_page(&s, &[], 1, 1, 50, &f).0
+            season_page(&s, &[], 1, 1, 50, &f, None).0
         };
 
         let all = page(true, true);

@@ -108,7 +108,17 @@ pub fn seasons_page(
                 } else {
                     String::new()
                 };
-                format!(r#"<a href="/s/{0}/season">summary</a>{bundle}"#, s.id)
+                // Its admin page still matters to those who run it: its
+                // console, and the delete a sysadmin finds there.
+                let admin = if *can {
+                    format!(r#" · <a href="/s/{}/admin">admin</a>"#, s.id)
+                } else {
+                    String::new()
+                };
+                format!(
+                    r#"<a href="/s/{0}/season">summary</a>{bundle}{admin}"#,
+                    s.id
+                )
             } else if *can {
                 format!(
                     r#"<a href="/s/{0}/board">board</a> · <a href="/s/{0}/admin">admin</a>"#,
