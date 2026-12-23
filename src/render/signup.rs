@@ -89,8 +89,9 @@ pub fn signup_page(
 ) -> Html<String> {
     let mut b = page_head(Some(me));
     b.push_str(&format!(
-        r#"<h1>{}</h1><div class="crumb"><a href="/signups">← Seasons open for signup</a></div>"#,
-        esc(season)
+        r#"<h1>{}</h1><div class="crumb"><a href="/signups">← Seasons open for signup</a>{}</div>"#,
+        esc(season),
+        admin_crumb(is_admin)
     ));
     if !open {
         b.push_str(

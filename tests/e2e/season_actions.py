@@ -73,6 +73,8 @@ try:
     sid = new_season(mod, "Live one")
     post(mod, f"/s/{sid}/admin/signups", data=dict(open="1"))
     post(ann, f"/s/{sid}/signup", files={"yaml": ("y.yaml", YAML % b"Ann")})
+    check("the season's signup page links its admin page for its moderator, not a player",
+          'href="admin">admin</a>' in get(mod, f"/s/{sid}/signup").text and 'href="admin">admin</a>' not in get(ann, f"/s/{sid}/signup").text)
     game = re.search(r'href="signup/game/([0-9a-z]+)">Ann<', get(ann, f"/s/{sid}/signup").text).group(1)
     url = f"/s/{sid}/signup/game/{game}"
     post(ann, f"{url}/notes", data=dict(notes="Kept notes"))
@@ -98,6 +100,14 @@ try:
     apworld = os.path.join(srv.data, "seasons", sid, "worlds", "x.apworld")
     generate(mod, sid)
     check("the board comes up", wait_for(lambda: first_game(mod, sid) == game, 60, 2))
+    # The season's pages link its admin page for those who run it, not players.
+    link = 'href="admin">admin</a>'
+    pages = {"board": f"/s/{sid}/board", "log": f"/s/{sid}/log", "slots": f"/s/{sid}/claim", "game": f"/s/{sid}/game/{game}"}
+    wait_for(lambda: "isn't up yet" not in get(mod, pages["game"]).text, 60, 2)
+    check("its pages link the admin page for its moderator",
+          all(link in get(mod, p).text for p in pages.values()), [n for n, p in pages.items() if link not in get(mod, p).text])
+    check("…but not for a player", all(link not in get(ann, p).text for p in pages.values()),
+          [n for n, p in pages.items() if link in get(ann, p).text])
     live_url = f"/s/{sid}/game/{game}"
     a = get(mod, f"/s/{sid}/admin").text
     check("a live season's overview offers no signups to open", "Open signups" not in a and "Regenerating re-rolls" in a)

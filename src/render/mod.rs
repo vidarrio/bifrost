@@ -80,6 +80,16 @@ pub(crate) fn players_title(slot: &str, seat_names: &str) -> String {
         .join(" & ")
 }
 
+/// A season page's link to the season's admin page, for those who run it,
+/// after the page's crumb (relative: season pages are based at `/s/<id>/`).
+pub(crate) fn admin_crumb(admin: bool) -> &'static str {
+    if admin {
+        r#" · <a href="admin">admin</a>"#
+    } else {
+        ""
+    }
+}
+
 /// HTML-escape text for an element or a quoted attribute value.
 fn esc(s: &str) -> String {
     s.replace('&', "&amp;")
