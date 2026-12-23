@@ -9,9 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- A season's board, activity log, slots page, game pages and signup page link
-  its admin page for those who run it, next to the page's back link. The game
-  and slots pages' plain "admin" marker is now that link.
+- A season's board, activity log, slots page, game pages, signup page and
+  signup game pages link its admin page for those who run it, in the line
+  under the page's title. The game and slots pages' plain "admin" marker is
+  now that link.
 
 ### Fixed
 

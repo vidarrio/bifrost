@@ -75,6 +75,10 @@ try:
     post(ann, f"/s/{sid}/signup", files={"yaml": ("y.yaml", YAML % b"Ann")})
     check("the season's signup page links its admin page for its moderator, not a player",
           'href="admin">admin</a>' in get(mod, f"/s/{sid}/signup").text and 'href="admin">admin</a>' not in get(ann, f"/s/{sid}/signup").text)
+    sgame = re.search(r'href="signup/game/([0-9a-z]+)">Ann<', get(ann, f"/s/{sid}/signup").text).group(1)
+    check("…and so does a game's signup page, though not for the player hosting it",
+          'href="admin">admin</a>' in get(mod, f"/s/{sid}/signup/game/{sgame}").text
+          and 'href="admin">admin</a>' not in get(ann, f"/s/{sid}/signup/game/{sgame}").text)
     game = re.search(r'href="signup/game/([0-9a-z]+)">Ann<', get(ann, f"/s/{sid}/signup").text).group(1)
     url = f"/s/{sid}/signup/game/{game}"
     post(ann, f"{url}/notes", data=dict(notes="Kept notes"))
