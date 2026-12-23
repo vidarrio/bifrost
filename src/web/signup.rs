@@ -158,6 +158,7 @@ pub(crate) async fn signup_game(
         max_notes: MAX_NOTES,
         live: ctx.state().is_live(),
         withdraw: pre_gen && (is_host || is_mod),
+        admin: is_mod,
     })
     .into_response()
 }

@@ -735,7 +735,7 @@ pub fn game_page(
 <div class="meta"><span id="gamestats" data-slot="{game_id}">{}</span><span id="utavail">{avail}</span></div>"#,
         // A common game goes by its setup's name, as on the board.
         esc(common.map_or(game, |c| c.name.as_str())),
-        if is_admin { " · admin" } else { "" },
+        admin_crumb(is_admin),
         game_stats(&live),
     ));
 

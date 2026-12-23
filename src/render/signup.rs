@@ -89,8 +89,9 @@ pub fn signup_page(
 ) -> Html<String> {
     let mut b = page_head(Some(me));
     b.push_str(&format!(
-        r#"<h1>{}</h1><div class="crumb"><a href="/signups">← Seasons open for signup</a></div>"#,
-        esc(season)
+        r#"<h1>{}</h1><div class="crumb"><a href="/signups">← Seasons open for signup</a>{}</div>"#,
+        esc(season),
+        admin_crumb(is_admin)
     ));
     if !open {
         b.push_str(
@@ -368,6 +369,8 @@ pub struct SignupGame<'a> {
     pub live: bool,
     /// The host (or the season's moderators) can still withdraw it.
     pub withdraw: bool,
+    /// The viewer runs the season: link its admin page.
+    pub admin: bool,
 }
 
 /// The box a game's host invites co-op partners from: a one-use link each.
@@ -414,9 +417,10 @@ pub fn signup_game_page(g: &SignupGame) -> Html<String> {
     let (edit_notes, replace, max_notes) = (g.edit_notes, g.replace, g.max_notes);
     let mut b = page_head(None);
     b.push_str(&format!(
-        r#"<h1>{}</h1><div class="crumb"><a href="signup">← season</a></div>
+        r#"<h1>{}</h1><div class="crumb"><a href="signup">← season</a>{}</div>
 <div class="meta">{} · by {}</div>"#,
         esc(&players_title(&s.slot_name, &s.seat_names)),
+        admin_crumb(g.admin),
         esc(&s.game),
         esc(&s.username),
     ));
