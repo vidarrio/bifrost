@@ -80,6 +80,16 @@ pub(crate) fn players_title(slot: &str, seat_names: &str) -> String {
         .join(" & ")
 }
 
+/// A season page's link to the season's admin page, for those who run it,
+/// after the page's crumb (relative: season pages are based at `/s/<id>/`).
+pub(crate) fn admin_crumb(admin: bool) -> &'static str {
+    if admin {
+        r#" · <a href="admin">admin</a>"#
+    } else {
+        ""
+    }
+}
+
 /// HTML-escape text for an element or a quoted attribute value.
 fn esc(s: &str) -> String {
     s.replace('&', "&amp;")
@@ -139,12 +149,32 @@ fn status_label(status: i64) -> (&'static str, &'static str) {
 /// location in a world, so a non-goaled slot with all locations checked reads as
 /// "released" (done/out) rather than its stale connection status — mirroring how
 /// a goaled slot reads "goaled".
+/// What the client reports comes first; a client that's only connected counts
+/// as playing when its slot checked a location within `PLAYING_WINDOW` (many
+/// clients never report "playing").
 pub fn card_status(live: &crate::ap::ApLive) -> (&'static str, &'static str) {
+    card_status_at(live, crate::clock::now())
+}
+
+/// How recently a connected slot must have checked a location to read as
+/// playing.
+pub const PLAYING_WINDOW: i64 = 15 * 60;
+
+fn card_status_at(live: &crate::ap::ApLive, now: i64) -> (&'static str, &'static str) {
     if live.status != 30 && live.world_size > 0 && live.sent >= live.world_size as u64 {
         ("released", "released")
+    } else if live.status == 5 && live.last_check.is_some_and(|t| now - t <= PLAYING_WINDOW) {
+        status_label(20)
     } else {
         status_label(live.status)
     }
+}
+
+/// A card's "last check" note, kept current by the page's `.ago` ticker.
+pub fn last_check_note(live: &crate::ap::ApLive) -> String {
+    live.last_check
+        .map(|t| format!(r#" · last check <span class="ago" data-ts="{t}"></span>"#))
+        .unwrap_or_default()
 }
 
 /// The demo build's bar (`src/demo_bar.js`), run with the header script.
@@ -465,10 +495,10 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .choice label:has(input:checked){border-color:var(--accent)}
 .wstep input[type=file],.wstep input[type=text],.wstep input[type=search]{width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:7px;padding:9px 11px;font-size:13px;margin:2px 0}
 
-details.testgen,details.genlog{margin:12px 0}details.testgen summary,details.genlog summary{cursor:pointer;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+details.testgen,details.genlog,details.pterrs{margin:12px 0}details.testgen summary,details.genlog summary,details.pterrs summary{cursor:pointer;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
 .testgenform{display:grid;gap:4px;margin-top:6px}.testgenform label.chk{display:flex;gap:8px;align-items:flex-start;font-size:13px}
 /* A long log scrolls in its box instead of stretching the page. */
-details.genlog pre{max-height:360px;overflow:auto;margin:8px 0;padding:10px 12px;background:var(--bg);border:1px solid var(--bd);border-radius:8px;font-family:var(--mono);font-size:12px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+details.genlog pre,details.pterrs pre{max-height:360px;overflow:auto;margin:8px 0;padding:10px 12px;background:var(--bg);border:1px solid var(--bd);border-radius:8px;font-family:var(--mono);font-size:12px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
 /* A checkbox inside a row of buttons (the approve button's catalog box). */
 .inlinechk{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--muted);margin-right:6px}.inlinechk input{margin:0}
 /* The signup wizard's game list: one searchable list of every game. */
@@ -802,6 +832,29 @@ pub fn with_base(head: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_connected_slot_with_a_recent_check_reads_as_playing() {
+        let live = |status, last_check| crate::ap::ApLive {
+            status,
+            last_check,
+            world_size: 10,
+            ..Default::default()
+        };
+        let now = 10_000;
+        assert_eq!(card_status_at(&live(5, Some(now - 60)), now).1, "playing");
+        assert_eq!(
+            card_status_at(&live(5, Some(now - PLAYING_WINDOW - 1)), now).1,
+            "connected"
+        );
+        assert_eq!(card_status_at(&live(5, None), now).1, "connected");
+        // What the client reports comes first.
+        assert_eq!(card_status_at(&live(10, Some(now)), now).1, "ready");
+        assert_eq!(card_status_at(&live(30, Some(now)), now).1, "goaled");
+        assert_eq!(card_status_at(&live(20, None), now).1, "playing");
+        // Not connected: no client, whatever it last did.
+        assert_eq!(card_status_at(&live(0, Some(now)), now).1, "—");
+    }
 
     #[test]
     fn a_games_title_names_every_player() {

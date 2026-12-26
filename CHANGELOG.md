@@ -7,12 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A season's board, activity log, slots page, game pages, signup page and
+  signup game pages link its admin page for those who run it, in the line
+  under the page's title. The game and slots pages' plain "admin" marker is
+  now that link.
+
+### Changed
+
+- A board card's status is still what the game's client reports, but a client
+  that's only connected now reads as **playing** when its slot checked a
+  location in the last 15 minutes (many clients never report playing). Each
+  card also says when its slot last checked a location.
+
 ### Fixed
 
 - The Seasons console now links an archived season's admin page (where a
   sysadmin deletes it), next to its summary and bundle, and so does the
   season's summary page, for those who run it. The archived admin page links
   the bundle to download before deleting.
+- A PopTracker pack's errors show on its game page: the note that it reported
+  errors opens to list them, and an error cut short ends in "…". Before, they
+  were only in the note's tooltip, which phones can't show.
 
 ### Security
 

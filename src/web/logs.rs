@@ -215,6 +215,7 @@ pub(crate) fn log_filter<'a>(
 pub(crate) async fn log_view(
     State(st): State<AppState>,
     ctx: scope::SeasonCtx,
+    me: auth::Me,
     Query(q): Query<LogQuery>,
 ) -> Html<String> {
     let season = ctx.id;
@@ -227,5 +228,14 @@ pub(crate) async fn log_view(
     let participants = st.db.activity_participants(season).await;
     let qs = filter_qs(&q);
     let lf = log_filter(&q, &participants, &qs);
-    render::log_page(&rows, page, pages, rpp, None, "log", &lf)
+    render::log_page(
+        &rows,
+        page,
+        pages,
+        rpp,
+        None,
+        "log",
+        &lf,
+        ctx.can_manage(&me),
+    )
 }
