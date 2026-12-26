@@ -246,6 +246,29 @@ asyncio.run(main())
         p.wait(30)
         check("…and clears when they leave, with the tracker still on it", wait_for(lambda: card(tracked) == "idle", 8, 0.5), card(tracked))
 
+        # A client that never says it's playing: connected, until its slot
+        # checks a location, then playing, with when on the card.
+        p = client(tracked, """
+        loc = None
+        while loc is None:
+            for m in json.loads(await ws.recv()):
+                if m.get("cmd") == "Connected":
+                    loc = m["missing_locations"][0]
+        await asyncio.sleep(3)
+        await ws.send(json.dumps([{"cmd": "LocationChecks", "locations": [loc]}]))
+        print("checked", loc, flush=True)
+        await asyncio.sleep(90)
+""")
+        check("a client that only connects shows connected", wait_for(lambda: card(tracked) == "conn", 5, 0.5), card(tracked))
+        check("…and checks a location", p.stdout.readline().startswith("checked"))
+        post(root, f"/s/{sid}/admin/console", data=dict(cmd="/save"))
+        check("…then reads as playing", wait_for(lambda: card(tracked) == "playing", 45, 1), card(tracked))
+        part = next(x for x in get(root, f"/s/{sid}/board").text.split('class="slot cardlink ')[1:]
+                    if f'<span class="who">{tracked}</span>' in x.split('class="slot cardlink')[0])
+        check("…with its last check on the card", "last check <span class=\"ago\" data-ts=" in part, part[:500])
+        p.kill()
+        check("…and has no status once it leaves", wait_for(lambda: card(tracked) == "idle", 15, 0.5), card(tracked))
+
         # Bifrost's short connections don't touch a status, watched from another slot.
         key = f"_read_client_status_0_{other_slot}"
         watch = client(tracked, f"""

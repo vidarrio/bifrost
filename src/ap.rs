@@ -56,6 +56,9 @@ pub struct SlotState {
     pub name: String,
     pub game: String,
     pub status: i64, // ClientStatus: 0 unknown,5 connected,10 ready,20 playing,30 goal
+    /// When this slot last checked a location (unix seconds), as Bifrost saw it:
+    /// its checked count going up in the save, seeded from the activity log.
+    pub last_check: Option<i64>,
     pub hint_list: Vec<HintRaw>,
     /// The same hints from the save, as AP gives them to its clients.
     pub pack_hints: Arc<Vec<Value>>,
@@ -118,6 +121,8 @@ pub struct HintView {
 #[derive(Clone, Default)]
 pub struct ApLive {
     pub status: i64,
+    /// When the slot last checked a location (unix seconds), if known.
+    pub last_check: Option<i64>,
     pub sent: u64,
     pub received: u64,
     pub world_size: u32,
@@ -330,6 +335,7 @@ impl Board {
                 };
                 let live = ApLive {
                     status: s.status,
+                    last_check: s.last_check,
                     sent: s.sent,
                     received: s.received,
                     world_size,
@@ -473,10 +479,35 @@ pub fn spawn(
     // the tracker connection so it survives reconnects.
     let counts = {
         let board = board.clone();
+        let db = db.clone();
         tokio::spawn(async move {
+            // Each slot's checked count as of the last read: a rise is a check.
+            let mut seen: std::collections::HashMap<i64, u64> = Default::default();
+            let mut seeded = false;
             loop {
                 match crate::meta::load_counts(season).await {
                     Ok(save) if !save.slots.is_empty() => {
+                        // Before the first read, when each slot last sent an item,
+                        // from the activity log: a start's best guess.
+                        let seeds = if seeded {
+                            Default::default()
+                        } else {
+                            seeded = true;
+                            let names: Vec<(i64, String)> = board
+                                .read()
+                                .map(|b| {
+                                    b.slots.iter().map(|(k, s)| (*k, s.name.clone())).collect()
+                                })
+                                .unwrap_or_default();
+                            let mut m = std::collections::HashMap::new();
+                            for (k, name) in names {
+                                if let Some(ts) = db.last_send(season, &name).await {
+                                    m.insert(k, ts);
+                                }
+                            }
+                            m
+                        };
+                        let now = crate::clock::now();
                         if let Ok(mut b) = board.write() {
                             b.stored = Arc::new(save.stored_values());
                             for (slot, c) in save.slots {
@@ -484,6 +515,15 @@ pub fn spawn(
                                     continue;
                                 };
                                 if let Some(s) = b.slots.get_mut(&slot) {
+                                    if let Some(ts) = seeds.get(&slot) {
+                                        s.last_check = s.last_check.max(Some(*ts));
+                                    }
+                                    if seen
+                                        .insert(slot, c.sent)
+                                        .is_some_and(|before| c.sent > before)
+                                    {
+                                        s.last_check = Some(now);
+                                    }
                                     s.sent = c.sent;
                                     s.received = c.items.len() as u64;
                                     s.received_items =

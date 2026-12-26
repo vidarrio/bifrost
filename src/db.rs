@@ -622,6 +622,19 @@ impl Db {
     }
 
     /// Total activity rows for a season matching the filter (for pagination).
+    /// When `sender` last sent an item in the season, by the activity log.
+    pub async fn last_send(&self, season: Id, sender: &str) -> Option<i64> {
+        sqlx::query_scalar::<_, Option<i64>>(
+            "SELECT MAX(ts) FROM activity WHERE season_id = ? AND kind = 'send' AND sender = ?",
+        )
+        .bind(season)
+        .bind(sender)
+        .fetch_one(&self.pool)
+        .await
+        .ok()
+        .flatten()
+    }
+
     pub async fn activity_count(&self, season: Id, f: &ActFilter<'_>) -> i64 {
         let mut qb = sqlx::QueryBuilder::new("SELECT COUNT(*) FROM activity WHERE season_id = ");
         qb.push_bind(season);

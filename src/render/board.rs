@@ -229,7 +229,7 @@ pub(super) fn board_inner(
                 .and_then(|k| commons.iter().find(|c| c.key == k));
             out.push_str(&format!(
                 r#"<a class="slot cardlink {cls}" href="game/{}" id="g-{}"><span class="st">{label}</span><div class="game">{}</div>
-<div class="meta">{}&nbsp;locations · {}&nbsp;left · sent&nbsp;{} · recv&nbsp;{}{avail}</div>"#,
+<div class="meta">{}&nbsp;locations · {}&nbsp;left · sent&nbsp;{} · recv&nbsp;{}{avail}{}</div>"#,
                 g.rows[0].game_id,
                 g.rows[0].game_id,
                 esc(common.map_or(g.game, |c| c.name.as_str())),
@@ -237,6 +237,7 @@ pub(super) fn board_inner(
                 live.still_to_find,
                 live.sent,
                 live.received,
+                last_check_note(&live),
             ));
             out.push_str(&card_progress(live.sent, live.world_size));
             if g.is_common {
