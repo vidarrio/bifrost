@@ -483,31 +483,38 @@ pub fn spawn(
         tokio::spawn(async move {
             // Each slot's checked count as of the last read: a rise is a check.
             let mut seen: std::collections::HashMap<i64, u64> = Default::default();
-            let mut seeded = false;
+            // Slots already seeded from the activity log (by name).
+            let mut seeded: std::collections::HashSet<String> = Default::default();
+            let mut last_read = crate::clock::now();
             loop {
                 match crate::meta::load_counts(season).await {
                     Ok(save) if !save.slots.is_empty() => {
-                        // Before the first read, when each slot last sent an item,
-                        // from the activity log: a start's best guess.
-                        let seeds = if seeded {
-                            Default::default()
-                        } else {
-                            seeded = true;
-                            let names: Vec<(i64, String)> = board
-                                .read()
-                                .map(|b| {
-                                    b.slots.iter().map(|(k, s)| (*k, s.name.clone())).collect()
-                                })
-                                .unwrap_or_default();
-                            let mut m = std::collections::HashMap::new();
-                            for (k, name) in names {
-                                if let Some(ts) = db.last_send(season, &name).await {
-                                    m.insert(k, ts);
+                        // A slot new to the board starts from when it last sent an
+                        // item, by the activity log: a start's best guess. (The
+                        // board may not know its slots on the first read.)
+                        let names: Vec<(i64, String)> = board
+                            .read()
+                            .map(|b| b.slots.iter().map(|(k, s)| (*k, s.name.clone())).collect())
+                            .unwrap_or_default();
+                        let fresh: Vec<(i64, String)> = names
+                            .into_iter()
+                            .filter(|(_, n)| !seeded.contains(n))
+                            .collect();
+                        let mut seeds = std::collections::HashMap::new();
+                        if !fresh.is_empty() {
+                            let last = db.last_sends(season).await;
+                            for (k, name) in fresh {
+                                if let Some(ts) = last.get(&name) {
+                                    seeds.insert(k, *ts);
                                 }
+                                seeded.insert(name);
                             }
-                            m
-                        };
+                        }
+                        // A collect or release since the last read checks locations
+                        // in other worlds: those rises aren't anyone playing.
+                        let collected = db.collect_or_release_since(season, last_read - 5).await;
                         let now = crate::clock::now();
+                        last_read = now;
                         if let Ok(mut b) = board.write() {
                             b.stored = Arc::new(save.stored_values());
                             for (slot, c) in save.slots {
@@ -518,11 +525,13 @@ pub fn spawn(
                                     if let Some(ts) = seeds.get(&slot) {
                                         s.last_check = s.last_check.max(Some(*ts));
                                     }
-                                    if seen
-                                        .insert(slot, c.sent)
-                                        .is_some_and(|before| c.sent > before)
-                                    {
-                                        s.last_check = Some(now);
+                                    match seen.insert(slot, c.sent) {
+                                        // A new seed (re-roll, redeploy) starts over.
+                                        Some(before) if c.sent < before => s.last_check = None,
+                                        Some(before) if c.sent > before && !collected => {
+                                            s.last_check = Some(now)
+                                        }
+                                        _ => {}
                                     }
                                     s.sent = c.sent;
                                     s.received = c.items.len() as u64;

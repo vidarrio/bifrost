@@ -256,6 +256,12 @@ asyncio.run(main())
                     loc = m["missing_locations"][0]
         await asyncio.sleep(3)
         await ws.send(json.dumps([{"cmd": "LocationChecks", "locations": [loc]}]))
+        # Once the server has it (its RoomUpdate), so a /save after includes it.
+        done = False
+        while not done:
+            for m in json.loads(await ws.recv()):
+                if m.get("cmd") == "RoomUpdate" and loc in m.get("checked_locations", []):
+                    done = True
         print("checked", loc, flush=True)
         await asyncio.sleep(90)
 """)
