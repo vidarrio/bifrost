@@ -46,9 +46,39 @@ try:
     pw = "correct horse battery"
     s.post(BASE + "/setup", data=dict(token=tok, username="root", password=pw, confirm=pw))
 
-    s.post(BASE + "/admin/settings/ap/check")
-    page = s.get(BASE + "/admin/settings").text
-    check("release check works from the container", f'<b class="mono">{TAG}</b>' in page)
+    # On CI, the container's connections to api.github.com are now and then
+    # refused for a while (URLError, Errno 111), while the install right after
+    # (from github.com) works: most likely the runner's container networking.
+    # Up to three tries; a failed try is a warning on the run.
+    for attempt in range(3):
+        s.post(BASE + "/admin/settings/ap/check")
+        page = s.get(BASE + "/admin/settings").text
+        if f'<b class="mono">{TAG}</b>' in page:
+            break
+        print(f"::warning::container release check, try {attempt + 1} failed:",
+              re.findall(r"Couldn't check: [^<]*", page), flush=True)
+        if attempt < 2:
+            time.sleep(10)
+    listed = f'<b class="mono">{TAG}</b>' in page
+    errors = re.findall(r"Couldn't check: [^<]*", page)
+    if not listed and errors and all("Connection refused" in e or "Errno 111" in e for e in errors):
+        # GitHub's API refusing the container's connections (what CI showed):
+        # a warning with what it resolves to there, not a failure. Any other
+        # failure, a DNS, TLS or timeout error included, still fails.
+        try:
+            seen = sh("podman", "exec", "bfc", "python3", "-c",
+                      "import socket; print(sorted({a[4][0] for a in socket.getaddrinfo('api.github.com', 443)}))",
+                      timeout=30)
+            resolved = seen.stdout.strip() or seen.stderr.strip()
+        except subprocess.TimeoutExpired:
+            resolved = "(lookup timed out)"
+        print(f"::warning::container release check: GitHub's API refused the connection: {errors[-1]}; "
+              f"api.github.com resolves to {resolved}", flush=True)
+    else:
+        # On failure, say why: the page's error and the container's log lines about it.
+        check("release check works from the container", listed,
+              (errors, [l for l in logs().splitlines() if "release" in l.lower()][-5:],
+               re.findall(r'<b class="mono">[^<]*</b>', page)))
     s.post(BASE + "/admin/settings/ap/install", data={"version": TAG})
     done = wait_for(lambda: (p := s.get(BASE + "/admin/settings").text) and "page refreshes" not in p and p, 1800, 10)
     ok = bool(done) and "passed a test generation" in done
