@@ -170,8 +170,11 @@ moderator assigns each one to an account from its game page (under
 
 Open the season from the home page: a live season opens on its board. Its
 **Live board** tab shows the season's progress, each game's location count,
-how many of its items are still to find, what it has sent and received, and
-recent activity; **full log →** opens the
+how many of its items are still to find, what it has sent and received, when it
+last checked a location, and recent activity. Each game's status is what its
+client reports (connected, ready, playing, goaled), "released" once every one of
+its locations is checked, and "—" when no client is connected. Many clients never report playing, so a connected game that checked
+a location in the last 15 minutes shows as playing too. **full log →** opens the
 season's whole activity log, which you can filter by sender and receiver. Its
 **How to join** tab gives the season's address (`host:port`), its
 connect password if one is set, the Archipelago version its server runs, which

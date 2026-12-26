@@ -146,6 +146,40 @@ try:
     polls = [state(root) for _ in range(30)]
     check("polls of an unchanged slot share one result", all("state" in p for p in polls) and time.time() - t < 3, time.time() - t)
 
+    # A pack that reports an error still tracks, and its game page shows the
+    # error in a box that opens, not only on hover.
+    upload(root, GOOD + 'ScriptHost:LoadScript("scripts/missing.lua")\n')
+    d = wait_for(lambda: (s := tracked(root)) and s.get("state", {}).get("pack_error_count") and s, 60, 2)
+    check("a pack's error is reported with its text", d and "missing.lua" in " ".join(d["state"].get("pack_errors", [])), state(root))
+    import web
+    with web.browser() as b:
+        ctx = web.context(b, srv, root)
+        pg = ctx.new_page()
+        pg.goto(srv.base + f"/s/{sid}/game/{gid}")
+        pg.locator('[data-tab="tab-pt"]').click()
+        note = pg.locator("details#ptnote")
+        try:
+            note.wait_for(timeout=20000)
+        except web.TimeoutError:
+            pass
+        check("its game page says so, offering to show the error", note.count() == 1 and "Show it" in note.locator("summary").inner_text(),
+              pg.locator("#tab-pt").inner_text()[:300])
+        if note.count():
+            note.locator("summary").click()
+            shown = note.locator("pre")
+            check("…and shows it when opened", shown.is_visible() and "missing.lua" in shown.inner_text(), shown.inner_text()[:300])
+            # The tab's next update (clicking it loads at once) keeps it open.
+            pg.locator('[data-tab="tab-pt"]').click()
+            pg.wait_for_timeout(1500)
+            check("…staying open through the tab's updates", note.evaluate("d => d.open"))
+        upload(root, GOOD)
+        check("the good pack goes back", wait_for(lambda: (s := tracked(root)) and not s.get("state", {}).get("pack_error_count") and s, 60, 2), state(root))
+        pg.locator('[data-tab="tab-pt"]').click()
+        check("…and the box goes with its errors", wait_for(lambda: pg.locator("details#ptnote").count() == 0, 15, 1))
+        errs = web.take_errors()
+        check("…with no script errors on the page", not errs, errs)
+        ctx.close()
+
     for name, code in (("loops past the instruction limit", SPIN), ("hangs in a pattern", BACKTRACK), ("prints without end", NOISE)):
         started = time.time()
         r = upload(root, LOAD + code + "\n" + 'Archipelago:AddClearHandler("c", function() end)')

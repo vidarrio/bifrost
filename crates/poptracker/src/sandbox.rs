@@ -12,12 +12,19 @@ pub(crate) fn note_error(eng: &E, text: &str) {
     let mut e = eng.borrow_mut();
     e.pack_error_count += 1;
     if e.pack_errors.len() < MAX_PACK_ERRORS {
-        let end = (0..=text.len().min(MAX_PACK_ERROR_LEN))
-            .rev()
-            .find(|i| text.is_char_boundary(*i))
-            .unwrap_or(0);
-        e.pack_errors.push(text[..end].to_string());
+        e.pack_errors.push(cut_error(text));
     }
+}
+
+/// An error as kept: at most `MAX_PACK_ERROR_LEN` bytes, on a character
+/// boundary, ending in "…" when it was cut short.
+fn cut_error(text: &str) -> String {
+    let end = (0..=text.len().min(MAX_PACK_ERROR_LEN))
+        .rev()
+        .find(|i| text.is_char_boundary(*i))
+        .unwrap_or(0);
+    let cut = if end < text.len() { "…" } else { "" };
+    format!("{}{cut}", &text[..end])
 }
 
 /// Is this Lua running out of memory, however many callbacks it came through?
@@ -97,6 +104,19 @@ pub(crate) fn sandboxed_lua() -> Result<Lua> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_error_cut_short_says_so() {
+        assert_eq!(cut_error("short"), "short");
+        let kept = cut_error(&"é".repeat(MAX_PACK_ERROR_LEN));
+        assert!(
+            kept.ends_with('…') && kept.len() <= MAX_PACK_ERROR_LEN + '…'.len_utf8(),
+            "{}",
+            kept.len()
+        );
+        let whole = "a".repeat(MAX_PACK_ERROR_LEN);
+        assert_eq!(cut_error(&whole), whole, "exactly the limit: whole");
+    }
     use crate::{Pack, Session};
 
     /// Bytecode for `x = 1`, compiled outside the sandbox.

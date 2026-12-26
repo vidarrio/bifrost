@@ -318,6 +318,7 @@ header .hwrap{max-width:760px}
 
 /// The full, paginated, filterable activity log. `ref_ts = None` → relative
 /// times live; `Some(t)` → frozen (archived season).
+#[allow(clippy::too_many_arguments)]
 pub fn log_page(
     rows: &[crate::db::ActivityRow],
     page: i64,
@@ -326,12 +327,14 @@ pub fn log_page(
     ref_ts: Option<i64>,
     base: &str,
     f: &LogFilter,
+    admin: bool,
 ) -> Html<String> {
     let mut out = page_head(None);
     out.push_str(LOG_STYLE);
-    out.push_str(
-        r#"<h1>Activity log</h1><div class="crumb"><a href="board">← board</a> · item sends, goals, releases</div>"#,
-    );
+    out.push_str(&format!(
+        r#"<h1>Activity log</h1><div class="crumb"><a href="board">← board</a> · item sends, goals, releases{}</div>"#,
+        admin_crumb(admin),
+    ));
     render_log_section(&mut out, base, rows, page, pages, rpp, ref_ts, f, true);
     out.push_str("</main></body></html>");
     Html(out)

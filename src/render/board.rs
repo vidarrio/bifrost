@@ -170,14 +170,16 @@ pub fn board_page(
     activity: &[crate::db::ActivityRow],
     inlogic: &std::collections::HashMap<i64, i64>,
     join: &str,
+    admin: bool,
 ) -> Html<String> {
     let mut out = page_head(None);
     out.push_str(BOARD_STYLE);
     out.push_str(TABS_CSS);
     out.push_str(&format!(
-        r#"<h1>{}</h1><div class="crumb"><a href="/">← Bifrost</a> · <span id="connline">{}</span></div>"#,
+        r#"<h1>{}</h1><div class="crumb"><a href="/">← Bifrost</a> · <span id="connline">{}</span>{}</div>"#,
         esc(name),
-        conn_line(snap)
+        conn_line(snap),
+        admin_crumb(admin),
     ));
     out.push_str(r#"<div class="gtabs"><button type="button" class="gtab on" data-tab="tab-board">Live board</button><button type="button" class="gtab" data-tab="tab-join">How to join</button></div><div class="gtabpanel" id="tab-board">"#);
     out.push_str(&format!(
@@ -227,7 +229,7 @@ pub(super) fn board_inner(
                 .and_then(|k| commons.iter().find(|c| c.key == k));
             out.push_str(&format!(
                 r#"<a class="slot cardlink {cls}" href="game/{}" id="g-{}"><span class="st">{label}</span><div class="game">{}</div>
-<div class="meta">{}&nbsp;locations · {}&nbsp;left · sent&nbsp;{} · recv&nbsp;{}{avail}</div>"#,
+<div class="meta">{}&nbsp;locations · {}&nbsp;left · sent&nbsp;{} · recv&nbsp;{}{avail}{}</div>"#,
                 g.rows[0].game_id,
                 g.rows[0].game_id,
                 esc(common.map_or(g.game, |c| c.name.as_str())),
@@ -235,6 +237,7 @@ pub(super) fn board_inner(
                 live.still_to_find,
                 live.sent,
                 live.received,
+                last_check_note(&live),
             ));
             out.push_str(&card_progress(live.sent, live.world_size));
             if g.is_common {
@@ -310,7 +313,7 @@ pub fn claim_page(
     out.push_str(&format!(
         r#"<h1>Slots</h1><div class="crumb"><a href="board">← board</a>{}</div>
 <p class="empty">A signup's host has their slot from the start, and partners join through the host's invite links. Only a slot's players can hint on it.</p>"#,
-        if is_admin { " · admin" } else { "" },
+        admin_crumb(is_admin),
     ));
 
     if slots.is_empty() {

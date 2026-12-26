@@ -103,6 +103,7 @@ pub(crate) async fn board_view(
         &acts,
         &inlogic,
         &join,
+        ctx.can_manage(&me),
     )
     .into_response()
 }

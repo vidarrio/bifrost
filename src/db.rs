@@ -621,6 +621,41 @@ impl Db {
         }
     }
 
+    /// When each slot last sent an item in the season, by the activity log
+    /// (sender name to unix seconds), leaving out sends within 5 s of a collect
+    /// or release: those are checks made in other worlds, not play.
+    pub async fn last_sends(&self, season: Id) -> std::collections::HashMap<String, i64> {
+        sqlx::query_as::<_, (String, i64)>(
+            "WITH c AS MATERIALIZED (
+                 SELECT ts FROM activity WHERE season_id = ?1 AND kind IN ('collect', 'release')
+             )
+             SELECT sender, MAX(ts) FROM activity a
+             WHERE season_id = ?1 AND kind = 'send' AND sender IS NOT NULL
+               AND NOT EXISTS (SELECT 1 FROM c WHERE c.ts BETWEEN a.ts - 5 AND a.ts + 5)
+             GROUP BY sender",
+        )
+        .bind(season)
+        .fetch_all(&self.pool)
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .collect()
+    }
+
+    /// Whether anyone collected or released in the season since `since`.
+    pub async fn collect_or_release_since(&self, season: Id, since: i64) -> bool {
+        sqlx::query_scalar::<_, i64>(
+            "SELECT EXISTS(SELECT 1 FROM activity
+                 WHERE season_id = ? AND kind IN ('collect', 'release') AND ts >= ?)",
+        )
+        .bind(season)
+        .bind(since)
+        .fetch_one(&self.pool)
+        .await
+        .unwrap_or(0)
+            != 0
+    }
+
     /// Total activity rows for a season matching the filter (for pagination).
     pub async fn activity_count(&self, season: Id, f: &ActFilter<'_>) -> i64 {
         let mut qb = sqlx::QueryBuilder::new("SELECT COUNT(*) FROM activity WHERE season_id = ");
