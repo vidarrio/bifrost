@@ -48,7 +48,10 @@ try:
 
     s.post(BASE + "/admin/settings/ap/check")
     page = s.get(BASE + "/admin/settings").text
-    check("release check works from the container", f'<b class="mono">{TAG}</b>' in page)
+    # On failure, say why: the page's error and the container's log lines about it.
+    check("release check works from the container", f'<b class="mono">{TAG}</b>' in page,
+          (re.findall(r"Couldn't check: [^<]*", page), [l for l in logs().splitlines() if "release" in l.lower()][-5:],
+           re.findall(r'<b class="mono">[^<]*</b>', page)))
     s.post(BASE + "/admin/settings/ap/install", data={"version": TAG})
     done = wait_for(lambda: (p := s.get(BASE + "/admin/settings").text) and "page refreshes" not in p and p, 1800, 10)
     ok = bool(done) and "passed a test generation" in done
