@@ -48,7 +48,7 @@ try:
 
     # On CI, the container's connections to api.github.com are now and then
     # refused for a while (URLError, Errno 111), while the install right after
-    # (from github.com) works: the runner's container networking, not Bifrost.
+    # (from github.com) works: most likely the runner's container networking.
     # Up to three tries; a failed try is a warning on the run.
     for attempt in range(3):
         s.post(BASE + "/admin/settings/ap/check")
@@ -61,13 +61,19 @@ try:
             time.sleep(10)
     listed = f'<b class="mono">{TAG}</b>' in page
     errors = re.findall(r"Couldn't check: [^<]*", page)
-    if not listed and errors and all("URLError" in e for e in errors):
-        # GitHub's API out of reach from the container: a warning with what it
-        # resolves to there, not a failure. Any other failure still fails.
-        seen = sh("podman", "exec", "bfc", "python3", "-c",
-                  "import socket; print(sorted({a[4][0] for a in socket.getaddrinfo('api.github.com', 443)}))")
-        print(f"::warning::container release check couldn't reach GitHub's API: {errors[-1]}; "
-              f"api.github.com resolves to {seen.stdout.strip() or seen.stderr.strip()}", flush=True)
+    if not listed and errors and all("Connection refused" in e or "Errno 111" in e for e in errors):
+        # GitHub's API refusing the container's connections (what CI showed):
+        # a warning with what it resolves to there, not a failure. Any other
+        # failure, a DNS, TLS or timeout error included, still fails.
+        try:
+            seen = sh("podman", "exec", "bfc", "python3", "-c",
+                      "import socket; print(sorted({a[4][0] for a in socket.getaddrinfo('api.github.com', 443)}))",
+                      timeout=30)
+            resolved = seen.stdout.strip() or seen.stderr.strip()
+        except subprocess.TimeoutExpired:
+            resolved = "(lookup timed out)"
+        print(f"::warning::container release check: GitHub's API refused the connection: {errors[-1]}; "
+              f"api.github.com resolves to {resolved}", flush=True)
     else:
         # On failure, say why: the page's error and the container's log lines about it.
         check("release check works from the container", listed,
