@@ -46,14 +46,19 @@ try:
     pw = "correct horse battery"
     s.post(BASE + "/setup", data=dict(token=tok, username="root", password=pw, confirm=pw))
 
-    # GitHub's API answers this, and now and then doesn't: up to three tries.
+    # It has failed on CI now and then, faster than a round trip to GitHub (so
+    # likely something local, such as the just-started container's network),
+    # while the install right after worked. Up to three tries; a failed try is
+    # a warning on the run, and the last one's cause is reported below.
     for attempt in range(3):
         s.post(BASE + "/admin/settings/ap/check")
         page = s.get(BASE + "/admin/settings").text
         if f'<b class="mono">{TAG}</b>' in page:
             break
-        print("release check, try", attempt + 1, re.findall(r"Couldn't check: [^<]*", page), flush=True)
-        time.sleep(10)
+        print(f"::warning::container release check, try {attempt + 1} failed:",
+              re.findall(r"Couldn't check: [^<]*", page), flush=True)
+        if attempt < 2:
+            time.sleep(10)
     # On failure, say why: the page's error and the container's log lines about it.
     check("release check works from the container", f'<b class="mono">{TAG}</b>' in page,
           (re.findall(r"Couldn't check: [^<]*", page), [l for l in logs().splitlines() if "release" in l.lower()][-5:],
