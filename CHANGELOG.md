@@ -14,6 +14,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   under the page's title. The game and slots pages' plain "admin" marker is
   now that link.
 
+### Changed
+
+- A board card's status is still what the game's client reports, but a client
+  that's only connected now reads as **playing** when its slot checked a
+  location in the last 15 minutes (many clients never report playing). Each
+  card also says when its slot last checked a location.
+
 ### Fixed
 
 - The Seasons console now links an archived season's admin page (where a

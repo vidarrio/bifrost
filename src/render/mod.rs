@@ -149,12 +149,32 @@ fn status_label(status: i64) -> (&'static str, &'static str) {
 /// location in a world, so a non-goaled slot with all locations checked reads as
 /// "released" (done/out) rather than its stale connection status — mirroring how
 /// a goaled slot reads "goaled".
+/// What the client reports comes first; a client that's only connected counts
+/// as playing when its slot checked a location within `PLAYING_WINDOW` (many
+/// clients never report "playing").
 pub fn card_status(live: &crate::ap::ApLive) -> (&'static str, &'static str) {
+    card_status_at(live, crate::clock::now())
+}
+
+/// How recently a connected slot must have checked a location to read as
+/// playing.
+pub const PLAYING_WINDOW: i64 = 15 * 60;
+
+fn card_status_at(live: &crate::ap::ApLive, now: i64) -> (&'static str, &'static str) {
     if live.status != 30 && live.world_size > 0 && live.sent >= live.world_size as u64 {
         ("released", "released")
+    } else if live.status == 5 && live.last_check.is_some_and(|t| now - t <= PLAYING_WINDOW) {
+        status_label(20)
     } else {
         status_label(live.status)
     }
+}
+
+/// A card's "last check" note, kept current by the page's `.ago` ticker.
+pub fn last_check_note(live: &crate::ap::ApLive) -> String {
+    live.last_check
+        .map(|t| format!(r#" · last check <span class="ago" data-ts="{t}"></span>"#))
+        .unwrap_or_default()
 }
 
 /// The demo build's bar (`src/demo_bar.js`), run with the header script.
@@ -812,6 +832,29 @@ pub fn with_base(head: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_connected_slot_with_a_recent_check_reads_as_playing() {
+        let live = |status, last_check| crate::ap::ApLive {
+            status,
+            last_check,
+            world_size: 10,
+            ..Default::default()
+        };
+        let now = 10_000;
+        assert_eq!(card_status_at(&live(5, Some(now - 60)), now).1, "playing");
+        assert_eq!(
+            card_status_at(&live(5, Some(now - PLAYING_WINDOW - 1)), now).1,
+            "connected"
+        );
+        assert_eq!(card_status_at(&live(5, None), now).1, "connected");
+        // What the client reports comes first.
+        assert_eq!(card_status_at(&live(10, Some(now)), now).1, "ready");
+        assert_eq!(card_status_at(&live(30, Some(now)), now).1, "goaled");
+        assert_eq!(card_status_at(&live(20, None), now).1, "playing");
+        // Not connected: no client, whatever it last did.
+        assert_eq!(card_status_at(&live(0, Some(now)), now).1, "—");
+    }
 
     #[test]
     fn a_games_title_names_every_player() {
