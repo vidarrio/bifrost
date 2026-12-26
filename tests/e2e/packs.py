@@ -168,9 +168,17 @@ try:
             note.locator("summary").click()
             shown = note.locator("pre")
             check("…and shows it when opened", shown.is_visible() and "missing.lua" in shown.inner_text(), shown.inner_text()[:300])
+            # The tab's next update (clicking it loads at once) keeps it open.
+            pg.locator('[data-tab="tab-pt"]').click()
+            pg.wait_for_timeout(1500)
+            check("…staying open through the tab's updates", note.evaluate("d => d.open"))
+        upload(root, GOOD)
+        check("the good pack goes back", wait_for(lambda: (s := tracked(root)) and not s.get("state", {}).get("pack_error_count") and s, 60, 2), state(root))
+        pg.locator('[data-tab="tab-pt"]').click()
+        check("…and the box goes with its errors", wait_for(lambda: pg.locator("details#ptnote").count() == 0, 15, 1))
+        errs = web.take_errors()
+        check("…with no script errors on the page", not errs, errs)
         ctx.close()
-    upload(root, GOOD)
-    check("the good pack goes back", wait_for(lambda: (s := tracked(root)) and not s.get("state", {}).get("pack_error_count") and s, 60, 2), state(root))
 
     for name, code in (("loops past the instruction limit", SPIN), ("hangs in a pattern", BACKTRACK), ("prints without end", NOISE)):
         started = time.time()

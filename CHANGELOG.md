@@ -7,12 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Fixed
-
-- A PopTracker pack's errors show on its game page: the note that it reported
-  errors opens to list them. Before, they were only in the note's tooltip,
-  which phones can't show.
-
 ### Added
 
 - A season's board, activity log, slots page, game pages, signup page and
@@ -26,6 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   sysadmin deletes it), next to its summary and bundle, and so does the
   season's summary page, for those who run it. The archived admin page links
   the bundle to download before deleting.
+- A PopTracker pack's errors show on its game page: the note that it reported
+  errors opens to list them, and an error cut short ends in "…". Before, they
+  were only in the note's tooltip, which phones can't show.
 
 ### Security
 

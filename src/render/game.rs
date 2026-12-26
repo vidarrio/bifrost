@@ -392,8 +392,11 @@ pub(super) const PT_JS: &str = r#"<script>
     note.appendChild(document.createElement('summary')); note.appendChild(document.createElement('pre'));
     host.parentNode.insertBefore(note,host); }
    var errs=st.pack_errors||[], n=st.pack_error_count;
-   note.firstChild.textContent='This pack reported '+n+' error'+(n==1?'':'s')+', so some of its tracking may be missing. Show '+(n==1?'it':'them');
-   note.lastChild.textContent=errs.join('\n\n')+(n>errs.length?'\n\n(The first '+errs.length+' of '+n+' are shown.)':''); }
+   var sum='This pack reported '+n+' error'+(n==1?'':'s')+', so some of its tracking may be missing. Show '+(n==1?'it':'them');
+   var txt=errs.join('\n\n')+(n>errs.length?'\n\n(The first '+errs.length+' of '+n+' are shown.)':'');
+   // Only when they change: a rewrite would drop a selection someone's copying.
+   if(note.firstChild.textContent!==sum) note.firstChild.textContent=sum;
+   if(note.lastChild.textContent!==txt) note.lastChild.textContent=txt; }
   else if(note){ note.remove(); }
   if(host.dataset.built){ update(); return; }
   host.innerHTML='';
