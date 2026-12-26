@@ -46,8 +46,14 @@ try:
     pw = "correct horse battery"
     s.post(BASE + "/setup", data=dict(token=tok, username="root", password=pw, confirm=pw))
 
-    s.post(BASE + "/admin/settings/ap/check")
-    page = s.get(BASE + "/admin/settings").text
+    # GitHub's API answers this, and now and then doesn't: up to three tries.
+    for attempt in range(3):
+        s.post(BASE + "/admin/settings/ap/check")
+        page = s.get(BASE + "/admin/settings").text
+        if f'<b class="mono">{TAG}</b>' in page:
+            break
+        print("release check, try", attempt + 1, re.findall(r"Couldn't check: [^<]*", page), flush=True)
+        time.sleep(10)
     # On failure, say why: the page's error and the container's log lines about it.
     check("release check works from the container", f'<b class="mono">{TAG}</b>' in page,
           (re.findall(r"Couldn't check: [^<]*", page), [l for l in logs().splitlines() if "release" in l.lower()][-5:],
