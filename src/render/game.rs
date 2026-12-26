@@ -385,9 +385,18 @@ pub(super) const PT_JS: &str = r#"<script>
   if(d.busy){ if(!retry) retry=setTimeout(function(){ retry=0; if(panel&&!panel.hidden) load(); },2000); return; }
   if(d.error){ host.textContent='Tracker error: '+d.error; delete host.dataset.built; return; }
   ver=(d.version!=null?(''+d.version):''); st=d.state||{}; buildIndex();
+  // The pack's errors, in a box that opens (kept open across updates), as text.
   var note=document.getElementById('ptnote');
-  if(st.pack_error_count){ if(!note){ note=document.createElement('p'); note.id='ptnote'; note.className='muted'; host.parentNode.insertBefore(note,host); }
-   note.textContent='This pack reported '+st.pack_error_count+' error(s), so some of its tracking may be missing.'; note.title=(st.pack_errors||[]).join('\n'); }
+  if(st.pack_error_count){
+   if(!note){ note=document.createElement('details'); note.id='ptnote'; note.className='pterrs';
+    note.appendChild(document.createElement('summary')); note.appendChild(document.createElement('pre'));
+    host.parentNode.insertBefore(note,host); }
+   var errs=st.pack_errors||[], n=st.pack_error_count;
+   var sum='This pack reported '+n+' error'+(n==1?'':'s')+', so some of its tracking may be missing. Show '+(n==1?'it':'them');
+   var txt=errs.join('\n\n')+(n>errs.length?'\n\n(The first '+errs.length+' of '+n+' are shown.)':'');
+   // Only when they change: a rewrite would drop a selection someone's copying.
+   if(note.firstChild.textContent!==sum) note.firstChild.textContent=sum;
+   if(note.lastChild.textContent!==txt) note.lastChild.textContent=txt; }
   else if(note){ note.remove(); }
   if(host.dataset.built){ update(); return; }
   host.innerHTML='';

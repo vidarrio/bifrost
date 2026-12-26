@@ -21,7 +21,7 @@ shard4="demo"
 shards="1 2 3 4"
 # The suites that drive a headless Chromium (Playwright): CI installs it for a
 # shard that runs any of them.
-browser_suites="browser forward_auth"
+browser_suites="browser forward_auth packs"
 native=""
 for n in $shards; do eval "native=\"\${native:+\$native }\$shard$n\""; done
 case "${1:-native}" in
