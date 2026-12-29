@@ -68,7 +68,8 @@ pub(crate) async fn api_notifications_read(
 }
 
 /// The home page's seasons and past seasons, as `viewer` may see them:
-/// (the season cards, the past seasons section).
+/// (the season cards, the past seasons' cards for the Past seasons page,
+/// newest first; empty when there are none).
 async fn home_sections(st: &AppState, me: &auth::Me) -> (String, String) {
     // Only what this viewer can see: a private season stays off the page.
     let mut seen = Vec::new();
@@ -139,16 +140,17 @@ async fn home_sections(st: &AppState, me: &auth::Me) -> (String, String) {
     // A visitor who can still sign in may turn out to be in a private season.
     let sign_in = (me.principal().is_none() && st.auth.mode == auth::AuthMode::Native)
         .then(|| st.auth.sign_in_url());
-    let past: Vec<(Id, String, i64)> = seen
+    let mut past: Vec<(Id, String, i64)> = seen
         .iter()
         .map(|(s, _)| s)
         .filter(|s| s.state() == db::State::Archived)
         .cloned()
         .map(|s| (s.id, s.name, s.archived_at.unwrap_or(s.created_at)))
         .collect();
+    past.sort_by_key(|p| std::cmp::Reverse(p.2));
     (
         render::landing_seasons(&cards, sign_in),
-        render::past_seasons_section(&past),
+        render::past_seasons_cards(&past),
     )
 }
 
@@ -162,7 +164,7 @@ pub(crate) async fn api_home(State(st): State<AppState>, me: auth::Me) -> Json<s
 }
 
 pub(crate) async fn landing(State(st): State<AppState>, me: auth::Me) -> Html<String> {
-    let (seasons_html, past_html) = home_sections(&st, &me).await;
+    let (seasons_html, past_cards) = home_sections(&st, &me).await;
     // Under forward auth the page has no identity: its script asks /api/home.
     let refresh = if st.auth.mode == auth::AuthMode::ForwardAuth {
         r#"<script>bifHomeSeasons()</script>"#
@@ -178,7 +180,12 @@ pub(crate) async fn landing(State(st): State<AppState>, me: auth::Me) -> Html<St
             .replace("/*THEMECSS*/", render::THEME_CSS)
             .replace("<!--IDENTITYJS-->", render::IDENTITY_JS)
             .replace("<!--SEASONS-->", &seasons_html)
-            .replace("<!--PASTSEASONS-->", &past_html)
+            // The Past seasons link, once there's one to see (under forward
+            // auth, the script may show it after asking /api/home).
+            .replace(
+                "<!--PASTHIDDEN-->",
+                if past_cards.is_empty() { " hidden" } else { "" },
+            )
             .replace("<!--HOMESEASONS-->", refresh)
             .replace("<!--HOMEPILL-->", &render::home_pill(&inst))
             .replace(
@@ -187,6 +194,15 @@ pub(crate) async fn landing(State(st): State<AppState>, me: auth::Me) -> Html<St
             )
             .replace("<!--DISCORDS-->", &render::landing_discords(&inst.discords)),
     )
+}
+
+/// The Past seasons page: every archived season the viewer can see.
+pub(crate) async fn past_view(State(st): State<AppState>, me: auth::Me) -> Html<String> {
+    let (_, past_cards) = home_sections(&st, &me).await;
+    Html(render::past_seasons_page(
+        &past_cards,
+        st.auth.mode == auth::AuthMode::ForwardAuth,
+    ))
 }
 
 /// Render an archived season's detail page.

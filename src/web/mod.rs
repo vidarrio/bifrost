@@ -164,6 +164,7 @@ pub(crate) fn router(state: AppState, auth: auth::Auth, trusted_proxies: Vec<net
         .route("/signup/template", get(signup_template))
         .route("/signup/delete", post(signup_delete))
         .route("/signups", get(signups_list))
+        .route("/past", get(past_view))
         .route("/worlds", get(games_page))
         .route("/signup/join/{token}", get(signup_join))
         .route("/seat/{token}", get(seat_get).post(seat_post))

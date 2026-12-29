@@ -134,22 +134,47 @@ pub fn landing_discords(discords: &[crate::db::Discord]) -> String {
     )
 }
 
-/// The frontpage "Past seasons" block — a card per archived season linking to
-/// its detail page. Empty string when there are none (so the section hides).
-pub fn past_seasons_section(seasons: &[(Id, String, i64)]) -> String {
-    if seasons.is_empty() {
-        return String::new();
+/// The archived seasons' cards, each linking to its summary page, newest
+/// first as given. Empty string when there are none.
+pub fn past_seasons_cards(seasons: &[(Id, String, i64)]) -> String {
+    seasons
+        .iter()
+        .map(|(id, name, ts)| {
+            format!(
+                r#"<a class="slot cardlink" href="/s/{id}/season"><div class="game">{}</div><div class="who">{}</div></a>"#,
+                esc(name),
+                fmt_date(*ts),
+            )
+        })
+        .collect()
+}
+
+/// The Past seasons page: `cards` from [`past_seasons_cards`]. Under forward
+/// auth (`load_signed_in`) the page sees no identity, so it then loads the
+/// cards the signed-in viewer can see, private seasons included, from
+/// `/api/home`.
+pub fn past_seasons_page(cards: &str, load_signed_in: bool) -> String {
+    let mut b = super::page_head(None);
+    b.push_str(r#"<h1>Past seasons</h1><div class="crumb"><a href="/">← Bifrost</a></div>"#);
+    let none = r#"<div class="empty">No season has been archived yet.</div>"#;
+    b.push_str(&format!(
+        r#"<div id="pastgrid">{}</div>"#,
+        if cards.is_empty() {
+            none.to_string()
+        } else {
+            format!(r#"<div class="grid">{cards}</div>"#)
+        }
+    ));
+    if load_signed_in {
+        b.push_str(
+            r#"<script>fetch('/api/home',{credentials:'same-origin',headers:{'Accept':'application/json'}})
+.then(function(r){return r.ok?r.json():null})
+.then(function(j){if(j&&typeof j.past==='string'&&j.past)document.getElementById('pastgrid').innerHTML='<div class="grid">'+j.past+'</div>';})
+.catch(function(){});</script>"#,
+        );
     }
-    let mut out = String::from(r#"<h2 class="sec">Past seasons</h2><div class="grid roster">"#);
-    for (id, name, ts) in seasons {
-        out.push_str(&format!(
-            r#"<a class="slot cardlink" href="/s/{id}/season"><div class="game">{}</div><div class="who">{}</div></a>"#,
-            esc(name),
-            fmt_date(*ts),
-        ));
-    }
-    out.push_str("</div>");
-    out
+    b.push_str("</main></body></html>");
+    b
 }
 
 #[cfg(test)]

@@ -44,6 +44,7 @@ struct Selected(Id);
 /// (one URL each — a forward-auth proxy gating them by prefix sees them all).
 const INSTANCE_ROUTES: &[&str] = &[
     "/signups",
+    "/past",
     "/admin/seasons",
     "/admin/settings",
     "/admin/catalog",

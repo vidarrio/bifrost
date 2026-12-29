@@ -46,12 +46,16 @@ b = Server("import", port=18189, ap_ports="39163-39165")
 b.start()
 try:
     root = b.setup_sysadmin()
+    check("with nothing archived, the home page's Past seasons link is hidden",
+          'id="homepastlink" href="/past" hidden>' in get(root, "/").text)
+    check("…and the Past seasons page says so", "No season has been archived yet" in get(root, "/past").text)
     check("import form on the seasons console", "/admin/seasons/import" in get(root, "/admin/seasons").text)
     r = post(root, "/admin/seasons/import", files={"bundle": ("spring.tar.gz", bundle)})
     m = re.search(r"/s/([0-9a-z]+)/season", r.url)
     check("web import lands on the season's summary", m and "Spring Cup" in r.text, r.url)
-    page = get(root, "/").text
-    check("it's on Past Seasons", "Spring Cup" in page)
+    check("the home page links Past seasons", 'id="homepastlink" href="/past">' in get(root, "/").text)
+    page = get(root, "/past").text
+    check("it's on Past seasons, linking its summary", "Spring Cup" in page and bool(m) and f'href="/s/{m.group(1)}/season"' in page)
     if m:
         s = get(root, f"/s/{m.group(1)}/season").text
         check("summary shows its games", "ChecksFinder" in s and "Ann" in s and "Bob" in s)
