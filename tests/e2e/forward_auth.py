@@ -57,7 +57,7 @@ try:
                    "('dfghjkmnpqrstvwx', ?, ?, 'Caz', 'ChecksFinder', 'x.yaml', 0)", (HIDDEN, carol))
     home = requests.get(srv.base + "/", headers=CAROL, timeout=10).text
     check("the home page lists no private season, and asks /api/home for them",
-          "Hidden" not in home and "<script>bifHomeSeasons()</script>" in home and 'id="homeseasons"' in home and 'id="homepast"' in home)
+          "Hidden" not in home and "<script>bifHomeSeasons()</script>" in home and 'id="homeseasons"' in home and 'id="homepastlink"' in home)
     api = lambda who=None: requests.get(srv.base + "/api/home", headers=who or {}, allow_redirects=False, timeout=10)
     r = api(CAROL)
     check("/api/home lists a private season to its player", r.status_code == 200 and f'/s/{HIDDEN}/board' in r.json()["seasons"], r.text[:400])
@@ -89,6 +89,21 @@ try:
         pg.wait_for_timeout(300)
         check("signed out, the request is refused and the page keeps only open seasons",
               resp.value.status == 401 and "Hidden" not in pg.locator("#homeseasons").inner_text(), resp.value.status)
+        ctx.close()
+        # The Past seasons page sees no identity either: it lists the open
+        # archived season, then loads the private one from /api/home.
+        past = requests.get(srv.base + "/past", headers=ADMIN, timeout=10).text
+        check("the Past seasons page lists only open seasons itself", "Open" in past and "Secret" not in past, past[-600:])
+        ctx = b.new_context(extra_http_headers=ADMIN)
+        pg = ctx.new_page()
+        pg.goto(srv.base + "/past")
+        secret = pg.locator("#pastgrid a", has_text="Secret")
+        try:
+            secret.first.wait_for(timeout=10000)
+        except web.TimeoutError:
+            pass
+        check("…and in the browser, a sysadmin's private one appears too",
+              secret.count() == 1 and pg.locator("#pastgrid a", has_text="Open").count() == 1, pg.locator("#pastgrid").inner_html()[:400])
         ctx.close()
     srv.stop()
 

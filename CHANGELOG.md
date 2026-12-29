@@ -16,6 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Archived seasons have a page of their own, *Past seasons* (`/past`), newest
+  first, linked next to the home page's *Seasons* heading once there is one.
+  The home page no longer lists them at the bottom.
 - A board card's status is still what the game's client reports, but a client
   that's only connected now reads as **playing** when its slot checked a
   location in the last 15 minutes (many clients never report playing). Each
