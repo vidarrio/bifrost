@@ -30,6 +30,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A PopTracker pack's errors show on its game page: the note that it reported
   errors opens to list them, and an error cut short ends in "…". Before, they
   were only in the note's tooltip, which phones can't show.
+- On the activity log's filter, "to" sits as close to its date box as "from"
+  does. On a phone, where the two stack, their boxes still line up.
 
 ### Security
 
