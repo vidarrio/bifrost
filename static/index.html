@@ -70,6 +70,7 @@
   .seasonhdr{display:flex; align-items:baseline; justify-content:space-between; gap:12px}
   .signup-link{font-size:13px; text-transform:none; letter-spacing:0; color:var(--accent); text-decoration:none; white-space:nowrap}
   .signup-link:hover{text-decoration:underline}
+  .seclinks{display:flex; flex-wrap:wrap; justify-content:flex-end; gap:4px 18px}
   .card{background:var(--panel); border:1px solid var(--bd); border-radius:14px; padding:18px 20px}
   .grid{display:grid; gap:12px}
   .roster{grid-template-columns:repeat(3,1fr)}
@@ -134,10 +135,8 @@
     </ol>
   </div>
 
-  <h2 class="sec seasonhdr"><span>Seasons</span><a class="signup-link" href="/signups">Sign up for a season →</a></h2>
+  <h2 class="sec seasonhdr"><span>Seasons</span><span class="seclinks"><a class="signup-link" id="homepastlink" href="/past"<!--PASTHIDDEN-->>Past seasons →</a><a class="signup-link" href="/signups">Sign up for a season →</a></span></h2>
   <div class="grid roster" id="homeseasons"><!--SEASONS--></div>
-
-  <div id="homepast"><!--PASTSEASONS--></div>
   <script>
   // Under forward auth this page never sees who you are (the proxy doesn't
   // sign it in), so it lists only open seasons. /api/home is signed in: it
@@ -148,7 +147,7 @@
     .then(function(r){return r.ok?r.json():null})
     .then(function(j){if(!j||typeof j.seasons!=='string'||typeof j.past!=='string')return;
      document.getElementById('homeseasons').innerHTML=j.seasons;
-     document.getElementById('homepast').innerHTML=j.past;})
+     document.getElementById('homepastlink').hidden=!j.past;})
     .catch(function(){});
   }
   </script>

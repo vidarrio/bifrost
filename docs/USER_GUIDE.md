@@ -31,7 +31,7 @@ A season moves through four states:
 1. **Draft**: created, signups closed.
 2. **Signups**: players submit their games.
 3. **Live**: generated; its Archipelago server is running.
-4. **Archived**: finished. Its summary stays on the home page under *Past seasons*.
+4. **Archived**: finished. Its summary stays on the *Past seasons* page.
 
 While a seed is being rolled, the season shows as *generating*.
 
@@ -278,7 +278,8 @@ when installing an Archipelago version fails.
 
 ### Past seasons
 
-Archived seasons stay on the home page under *Past seasons*. Each card opens
+Archived seasons stay on the *Past seasons* page (`/past`), linked next to the
+home page's *Seasons* heading once there is one, newest first. Each card opens
 the season's page, with tabs for its final standings, its minesweeper
 leaderboards and its activity log, which you can page through and filter.
 
@@ -1045,10 +1046,10 @@ anyone could claim to be anyone there. Without it, nobody can read a private
 season's pages, or any season's before generation, sysadmins included, and since
 new seasons are private that means every new season once it's generated. Open
 seasons' pages work without it, as long as the proxy lets those paths through. The
-home page itself sees no identity under forward auth, so it first lists only
-seasons open to anyone, then loads the seasons the signed-in user can see,
-private ones included, from `/api/home`, which the proxy covers like the rest of
-`/api`.
+home page and the Past seasons page see no identity under forward auth, so they
+first list only seasons open to anyone, then load the seasons the signed-in user
+can see, private ones included, from `/api/home`, which the proxy covers like the
+rest of `/api`.
 
 The proxy must run forward-auth on every signed-in path. That includes the
 season-scoped forms under `/s/<id>/`, not only the plain prefixes. Otherwise a

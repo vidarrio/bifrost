@@ -472,7 +472,8 @@ button.ghost{background:transparent;border:1px solid var(--bd);color:var(--muted
 .logfilter input[type=text],.logfilter select,.logfilter input[type=datetime-local],.logfilter .ffbtns button,.logfilter .ffbtns .pill{height:30px;box-sizing:border-box}
 .logfilter input[type=text],.logfilter select,.logfilter input[type=datetime-local]{background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:7px;padding:0 8px;font-size:12.5px;font-family:var(--font)}
 .logfilter input[type=text]{width:120px}
-.logfilter .ffl{color:var(--muted);min-width:2.6em}
+.logfilter .ffl{color:var(--muted)}
+@media (max-width:560px){.logfilter .ffl{min-width:2.6em}}
 .logfilter .ffbtns{margin-left:auto;gap:8px}
 .logfilter .ffbtns button,.logfilter .ffbtns .pill{display:inline-flex;align-items:center}
 .logfilter .acwrap{position:relative;display:inline-flex}
