@@ -237,6 +237,23 @@ try:
                   mb and pill and mb["height"] == pill["height"] == 27 and mb["y"] == pill["y"], (mb, pill))
         tctx.close()
 
+        # --- the season log's filter: the words "from" and "to" sit equally
+        # close to their date boxes; on a phone, where they stack, the boxes
+        # line up.
+        for w in (1100, 390):
+            ctx = web.context(b, srv, root, width=w, height=800)
+            pg = ctx.new_page()
+            pg.goto(srv.base + f"/s/{sid}/log")
+            web.settle(pg)
+            g = pg.evaluate("""['since_dt', 'until_dt'].map(id => { const i = document.getElementById(id), r = document.createRange();
+                r.selectNodeContents(i.previousElementSibling);
+                return [Math.round(i.getBoundingClientRect().left - r.getBoundingClientRect().right), Math.round(i.getBoundingClientRect().left)]; })""")
+            if w > 560:
+                check(f"the log filter's from and to are as close to their boxes ({w}px)", g[0][0] == g[1][0], g)
+            else:
+                check(f"…and on a phone their boxes line up ({w}px)", g[0][1] == g[1][1], g)
+            ctx.close()
+
         # --- the moderator log: numbered pages, each sized to fit the window
         with srv.db() as c:
             c.executemany("INSERT INTO mod_action (at, username, season_name, action, detail, status, outcome) VALUES (?, 'mia', ?, '/admin/generate', ?, 200, ?)",

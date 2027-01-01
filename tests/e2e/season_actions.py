@@ -217,7 +217,7 @@ try:
     check("…its server stops", wait_for(lambda: not ap_servers(srv), 30, 1), ap_servers(srv))
     check("…its port is free again", wait_for(lambda: not __import__("socket").socket().connect_ex(("127.0.0.1", port)) == 0, 10, 1), port)
     home = get(mod, "/").text
-    check("…and it's not under past seasons, nor anywhere on the home page", "Test run" not in home)
+    check("…and it's not under past seasons, nor anywhere on the home page", "Test run" not in home and "Test run" not in get(mod, "/past").text)
 
     # A YAML that passes its check but breaks generation (a world's own code
     # refusing it), as incompatible Don't Starve configs did: moderators see
